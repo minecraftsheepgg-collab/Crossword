@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<title>Кроссворд · Полуночная библиотека</title>
+<style>
+:root{
+  --bg:#0e1420; --bg2:#141c2c; --tile:#f4ecd8; --ink:#1c2430; --done:#123c46; --doneTxt:#f4ecd8;
+  --cyan:#2ee6d6; --pink:#ff4fa3; --gold:#ffd23a; --txt:#eaf2ff; --dim:#8b93b8; --line:#26314a;
+  --font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{position:fixed;inset:0;font-family:var(--font);color:var(--txt);touch-action:manipulation;font-weight:700}
+#bg{position:fixed;inset:0;z-index:0;display:block}
+#top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:linear-gradient(180deg,rgba(14,20,32,.92),rgba(14,20,32,.72));
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:11px;background:var(--bg2);
+  border:1px solid var(--line);font-size:14px;font-weight:900;letter-spacing:.5px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.chip b{color:var(--gold)}
+.chip.hintb{cursor:pointer;color:var(--cyan)}
+.chip.hintb:active{transform:scale(.95)}
+.chip.chap b{color:var(--cyan)}
+.grow{flex:1}
+.gear{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--cyan);
+  font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.gear:active{transform:scale(.92)}
+#main{position:absolute;top:64px;bottom:0;left:0;right:0;display:flex;z-index:2}
+#left{flex:1.15;display:flex;align-items:center;justify-content:center;min-width:0;padding:8px}
+#gridWrap{position:relative;filter:drop-shadow(0 14px 44px rgba(0,0,0,.55))}
+.cell{position:absolute;border-radius:7px;background:var(--tile);
+  box-shadow:0 2px 0 rgba(0,0,0,.35),inset 0 -2px 0 rgba(0,0,0,.12),inset 0 2px 0 rgba(255,255,255,.5);
+  display:flex;align-items:center;justify-content:center;transition:background .15s,transform .12s}
+.cell .num{position:absolute;top:2px;left:4px;font-size:9px;font-weight:900;color:rgba(28,36,48,.55);line-height:1}
+.cell .lt{font-size:20px;font-weight:900;color:var(--ink);line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.cell.done{background:var(--done);box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.12)}
+.cell.done .lt{color:var(--doneTxt);text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.cell.done .num{color:rgba(244,236,216,.5)}
+.cell.sel{transform:scale(1.02)}
+.cell.active{animation:actP 1.2s ease-in-out infinite;z-index:3}
+@keyframes actP{
+  0%,100%{box-shadow:0 0 0 3px var(--pink),0 0 14px rgba(255,79,163,.5),0 2px 0 rgba(0,0,0,.35)}
+  50%{box-shadow:0 0 0 4px var(--pink),0 0 30px rgba(255,79,163,.9),0 2px 0 rgba(0,0,0,.35)}}
+.cell.pop .lt{animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.cell.bad{animation:bad .3s}
+@keyframes bad{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px);background:#ff8a80}60%{transform:translateX(4px);background:#ff8a80}}
+#right{flex:1;display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--line);background:rgba(20,28,44,.55);backdrop-filter:blur(6px)}
+#clues{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+#clues::-webkit-scrollbar{width:8px}
+#clues::-webkit-scrollbar-track{background:rgba(14,20,32,.6)}
+#clues::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+#clues::-webkit-scrollbar-thumb:hover{background:var(--cyan)}
+.clue{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:11px;cursor:pointer;
+  background:var(--bg2);border:1px solid var(--line);border-left-width:6px;font-size:13px;line-height:1.35;
+  color:var(--txt);transition:.15s}
+.clue:hover{transform:translateX(3px);border-color:rgba(255,255,255,.3);border-left-width:6px}
+.clue:active{transform:scale(.98)}
+.clue .n{font-weight:900;color:var(--dim);min-width:16px}
+.clue .d{font-size:10px;color:var(--dim);margin-left:auto;padding-left:6px}
+.clue.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff;box-shadow:0 0 16px rgba(255,255,255,.12)}
+.clue.ok{opacity:.42;text-decoration:line-through}
+#kb{padding:8px 10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:rgba(14,20,32,.75)}
+.krow{display:flex;gap:5px;justify-content:center}
+.key{flex:1;max-width:52px;height:44px;border-radius:9px;border:1px solid var(--line);cursor:pointer;
+  background:linear-gradient(180deg,#2a3550,#1c2438);color:var(--txt);font-family:var(--font);font-size:17px;font-weight:900;
+  box-shadow:0 3px 0 #101623,inset 0 1px 0 rgba(255,255,255,.12);transition:.08s}
+.key:hover{border-color:var(--cyan);box-shadow:0 3px 0 #101623,0 0 14px rgba(46,230,214,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.key:active{transform:translateY(2px);box-shadow:0 1px 0 #101623}
+.key.wide{max-width:86px;font-size:14px}
+.key.good{background:linear-gradient(180deg,#4caf6d,#2e7d4f);border-color:#8fd6ac}
+.key.bad{background:linear-gradient(180deg,#e05a50,#a83229);border-color:#ff9a8f}
+#fx{position:fixed;inset:0;z-index:40;pointer-events:none}
+.modal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.scrim{position:absolute;inset:0;background:rgba(6,10,18,.72);backdrop-filter:blur(4px)}
+.card{position:relative;width:min(94vw,420px);max-height:90vh;overflow-y:auto;padding:26px 22px;border-radius:22px;text-align:center;
+  background:linear-gradient(180deg,#1c2740,#131b2c);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:14px;align-items:center}
+.card h2{font-size:28px;font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 0 26px rgba(255,210,58,.45)}
+.stars{font-size:38px;letter-spacing:6px}
+.stars .off{filter:grayscale(1) brightness(.4)}
+.rew{padding:12px 26px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;font-size:20px;font-weight:900;color:var(--gold)}
+.btn{width:100%;padding:15px;border-radius:14px;border:none;cursor:pointer;font-family:var(--font);font-size:16px;font-weight:900;
+  letter-spacing:.6px;color:#08131c;background:linear-gradient(180deg,#7ff0e2,var(--cyan) 60%,#17a89b);
+  box-shadow:0 6px 0 #0f7d74,0 12px 24px rgba(0,0,0,.4);transition:.12s;display:flex;align-items:center;justify-content:center;gap:9px}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #0f7d74}
+.btn.gold{background:linear-gradient(180deg,#ffe9a8,var(--gold) 60%,#d9a616);color:#4a3000;box-shadow:0 6px 0 #a8760f,0 12px 24px rgba(0,0,0,.4)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--dim);border:1px solid var(--line);box-shadow:none}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 2px;font-size:14px;color:var(--dim)}
+.seg{display:flex;gap:6px}
+.seg button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:rgba(255,255,255,.05);
+  color:var(--dim);font-family:var(--font);font-weight:900;font-size:12px}
+.seg button.on{background:var(--cyan);color:#062a26;border-color:#bffcf6}
+.helpline{font-size:12.5px;color:var(--dim);line-height:1.55}
+#toast{position:fixed;left:50%;top:74px;transform:translateX(-50%) translateY(-10px);z-index:45;padding:11px 20px;border-radius:999px;
+  background:rgba(28,39,64,.96);border:1px solid var(--line);font-size:14px;font-weight:900;opacity:0;transition:.25s;
+  pointer-events:none;max-width:92vw;text-align:center;backdrop-filter:blur(6px)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#dbg{position:fixed;left:8px;bottom:8px;z-index:95;display:none;max-width:70vw;padding:8px 10px;border-radius:10px;
+  background:rgba(40,8,8,.92);border:1px solid #e2564c;color:#ffd7d0;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+#loader{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg)}
+#loader .t{font-size:26px;font-weight:900;letter-spacing:5px;color:var(--cyan);text-shadow:0 0 24px rgba(46,230,214,.6)}
+#loader .s{font-size:13px;color:var(--dim);max-width:86vw;text-align:center;line-height:1.6}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.12);border-top-color:var(--cyan);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#testrep{position:fixed;top:8px;left:8px;right:8px;max-height:76vh;overflow:auto;z-index:90;display:none;padding:14px;
+  font:11.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:rgba(10,14,22,.97);border:1px solid var(--cyan);border-radius:12px}
+#testrep .ok{color:#66bb6a}
+#testrep .bad{color:#e2564c}
+@media (max-width:820px){
+  #main{flex-direction:column}
+  #left{flex:none;height:46%}
+  #right{flex:1;border-left:none;border-top:1px solid var(--line)}
+  .key{height:40px;font-size:15px}
+  .chip{font-size:12px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="top">
+  <div class="chip">УРОВЕНЬ <b id="lvlN">1</b></div>
+  <div class="chip chap">ГЛАВА <b id="chapN">1</b></div>
+  <div class="chip hintb" id="hintChip">💡 <b id="hintN">8</b></div>
+  <div class="chip"><span id="progN">0/0</span></div>
+  <div class="grow"></div>
+  <button class="gear" id="btnGear">⚙</button>
+</div>
+<div id="main">
+  <div id="left"><div id="gridWrap"></div></div>
+  <div id="right">
+    <div id="clues"></div>
+    <div id="kb"></div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+<div id="dbg"></div>
+
+<div class="modal" id="mWin"><div class="scrim"></div><div class="card">
+  <h2>КРОССВОРД РЕШЁН!</h2>
+  <div class="stars" id="winStars">★★★</div>
+  <div class="rew">🪙 <span id="winCoins">+20</span></div>
+  <p class="helpline" id="winStats"></p>
+  <button class="btn" id="btnNext">СЛЕДУЮЩИЙ УРОВЕНЬ</button>
+  <button class="btn ghost" id="btnReplay">ПЕРЕИГРАТЬ УРОВЕНЬ</button>
+</div></div>
+
+<div class="modal" id="mSet"><div class="scrim"></div><div class="card">
+  <h2 style="font-size:22px">НАСТРОЙКИ</h2>
+  <p class="helpline">До 30-го уровня все слова и определения уникальны.<br>Дальше — вольный перемешанный набор.<br>⌫ стереть · Tab следующее слово · Enter сменить направление.</p>
+  <div class="set"><span>Звук</span><div class="seg"><button id="sndOn" class="on">ВКЛ</button><button id="sndOff">ВЫКЛ</button></div></div>
+  <div class="set"><span>Клавиатура</span><div class="seg"><button id="kbOn" class="on">ПОКАЗАТЬ</button><button id="kbOff">СКРЫТЬ</button></div></div>
+  <button class="btn gold" id="btnRestart">НАЧАТЬ УРОВЕНЬ ЗАНОВО</button>
+  <button class="btn ghost" id="btnCloseSet">ЗАКРЫТЬ</button>
+</div></div>
+
+<div id="loader"><div class="t">КРОССВОРД</div><div class="spin"></div><div class="s" id="loadMsg">ЗАПУСК…</div></div>
+<div id="testrep"></div>
+
+<script>
+window.__BOOT_ERR = null;
+function showErr(msg) {
+  window.__BOOT_ERR = msg;
+  var d = document.getElementById('dbg');
+  if (d) { d.textContent = '⚠ ' + msg; d.style.display = 'block'; }
+  var s = document.getElementById('loadMsg');
+  if (s) { s.textContent = 'ОШИБКА: ' + msg; }
+}
+window.addEventListener('error', function (e) {
+  var m = (e && e.message) ? e.message : '';
+  if (m === 'Script error.' || m === '') { return; }
+  var f = (e && e.filename) ? e.filename : '';
+  if (f && /yandex\.ru|pikabu\.ru|sdk\.js/.test(f)) { return; }
+  showErr(m + (e.lineno ? ' (стр. ' + e.lineno + ')' : ''));
+});
+setTimeout(function () {
+  var l = document.getElementById('loader');
+  if (!l) { return; }
+  if (getComputedStyle(l).display === 'none') { return; }
+  var msg = window.__BOOT_ERR ? ('Ошибка: ' + window.__BOOT_ERR) : 'Не удалось запустить игру за 6 секунд.';
+  l.innerHTML = '<div class="t">ОЙ</div><div class="s">' + msg + '</div>';
+}, 6000);
+</script>
+
+<script>
+/* ========== СЛОВАРЬ (~640 слов: база + КОСМОС + ЕДА + ИСКУССТВО) ========== */
+var POOL = [
+['КОТ','ДОМАШНИЙ МУРЛЫКА'],['РЕКА','ВОДНЫЙ ПОТОК'],['ЛЕС','ЦАРСТВО ДЕРЕВЬЕВ'],['ХЛЕБ','ВСЕМУ ГОЛОВА'],
+['САХАР','СЛАДКИЙ ПЕСОК'],['МОЛОКО','БЕЛЫЙ НАПИТОК'],['ЗЕРКАЛО','ОТРАЖАЕТ ВСЁ'],['ПОЕЗД','СОСТАВ С ВАГОНАМИ'],
+['ГОРА','ВЫСОТА С ВЕРШИНОЙ'],['МОРЕ','СОЛЁНАЯ ВОДА'],['ОКЕАН','ОГРОМНОЕ МОРЕ'],['РЫБА','ПЛАВАЕТ И МОЛЧИТ'],
+['ПТИЦА','НЕБОЖИТЕЛЬ С КРЫЛЬЯМИ'],['ЦВЕТОК','РАДОСТЬ В ВАЗЕ'],['ДЕРЕВО','РАСТЁТ ВВЕРХ'],['ТРАВА','ЗЕЛЁНЫЙ КОВЁР'],
+['ЯГОДА','ЛЕСНАЯ КОНФЕТКА'],['ГРИБ','НА ШЛЯПКЕ И НА НОЖКЕ'],['ОРЕХ','ПРЯЧЕТСЯ В СКОРЛУПЕ'],['МЕД','ПРОДУКТ ПЧЁЛ'],
+['ПЧЕЛА','ДЕЛАЕТ МЕД'],['ОСА','ПОЛОСАТАЯ ЖАЛИЛА'],['МУХА','ЛЕТАЕТ И ЖУЖЖИТ'],['КОМАР','ПИСКУН НОЧЬЮ'],
+['БАБОЧКА','КРЫЛЬЯ В УЗОРАХ'],['МУРАВЕЙ','СТРОИТЕЛЬ КУЧИ'],['ПАУК','ПЛЕТЁТ СЕТЬ'],['НИТЬ','ТОНКАЯ СВЯЗЬ'],
+['ИГЛА','ОСТРАЯ ПОМОЩНИЦА'],['КЛУБОК','СПУТАННЫЕ НИТИ'],['ШАПКА','НА ГОЛОВУ ЗИМОЙ'],['ШАРФ','ТЕПЛО ДЛЯ ШЕИ'],
+['ПЕРЧАТКА','ОДЕЖДА ПАЛЬЦЕВ'],['САПОГ','ОБУВЬ ВЫСОКАЯ'],['НОСОК','ПАРА В ЯЩИКЕ'],['РУБАХА','ВЕРХНЯЯ ОДЕЖДА'],
+['ПУГОВИЦА','ДЕРЖИТ ВОРОТ'],['КАРМАН','ХРАНИЛИЩЕ МЕЛОЧИ'],['ЗОНТ','КРЫША В РУКЕ'],['ДОЖДЬ','ВОДА С НЕБА'],
+['СНЕГ','ЗИМНИЙ ПУХОК'],['ВЕТЕР','ГУЛЯЕТ БЕЗ НОГ'],['ТУЧА','НОСИТ ДОЖДЬ'],['ГРОЗА','СВЕТ И ГРОМ'],
+['МОЛНИЯ','НЕБЕСНАЯ ИСКРА'],['ГРОМ','ГОЛОС НЕБА'],['ТУМАН','МОЛОКО В ВОЗДУХЕ'],['РОСА','УТРЕННИЕ КАПЛИ'],
+['ИНЕЙ','УЗОР НА СТЕКЛЕ'],['МОРОЗ','ХУДОЖНИК ЗИМЫ'],['ЛЕД','ЗАМЁРЗШАЯ ВОДА'],['КОНЬКИ','СКОЛЬЗЯТ ПО ЛЬДУ'],
+['ЛЫЖИ','ЗИМНИЙ ТРАНСПОРТ'],['САНКИ','ВОЗЯТ С ГОРЫ'],['МЕДВЕДЬ','ХОЗЯИН БЕРЛОГИ'],['ВОЛК','СЕРОГО БОЯТСЯ ЗАЙЦЫ'],
+['ЛИСА','РЫЖАЯ ПЛУТОВКА'],['ЗАЯЦ','ДЛИННОУХИЙ ТРУСИШКА'],['БЕЛКА','РЫЖАЯ НА ВЕТКЕ'],['ЕЖИК','КОЛЮЧИЙ КОМОК'],
+['МАЛИНА','ЛЕСНАЯ ЯГОДА'],['ЧЕРНИКА','ТЁМНАЯ ЯГОДА'],['КЛЮКВА','БОЛОТНАЯ ЯГОДА'],['АРБУЗ','ПОЛОСАТАЯ ЯГОДА'],
+['ДЫНЯ','СОЛНЕЧНЫЙ ПЛОД'],['ТЫКВА','ОВОЩ ДЛЯ КАШИ'],['МОРКОВЬ','ОРАНЖЕВЫЙ КОРНЕПЛОД'],['ОГУРЕЦ','ЗЕЛЁНЫЙ ХРУСТ'],
+['ПОМИДОР','КРАСНЫЙ НА ГРЯДКЕ'],['КАПУСТА','СТО ОДЕЖЕК'],['ЛУК','СЛЕЗЫ БЕЗ ГОРЯ'],['ЧЕСНОК','ЗУБАСТЫЙ ОВОЩ'],
+['СТОЛ','МЕБЕЛЬ С НОЖКАМИ'],['СТУЛ','НА НЁМ СИДЯТ'],['КРЕСЛО','МЯГКОЕ СИДЕНЬЕ'],['ДИВАН','МЯГКОЕ МЕСТО'],
+['КРОВАТЬ','МЕБЕЛЬ ДЛЯ СНА'],['ПОДУШКА','МЯГКАЯ ПОД ГОЛОВОЙ'],['ОДЕЯЛО','ГРЕЕТ НОЧЬЮ'],['ЛАМПА','СВЕТ В КОМНАТЕ'],
+['СВЕЧА','ОГОНЁК БЕЗ ПРОВОДОВ'],['КНИГА','ХРАНИТ СТРАНИЦЫ'],['РУЧКА','ПИШЕТ СЛОВА'],['КАРАНДАШ','РИСУЕТ ГРИФЕЛЬ'],
+['БУМАГА','БЕЛЫЙ ЛИСТ'],['НОЖНИЦЫ','РЕЖУТ ПАРОЙ'],['КЛЕЙ','ДЕРЖИТ НАМЕРТВО'],['КОРОБКА','ХРАНИТ ВЕЩИ'],
+['СУНДУК','СТАРИННЫЙ ЯЩИК'],['КЛЮЧ','ОТКРЫВАЕТ ЗАМОК'],['ЗАМОК','ВИСИТ НА ДВЕРИ'],['ДВЕРЬ','ВХОД И ВЫХОД'],
+['ОКНО','ПРОЗРАЧНАЯ СТЕНА'],['КРЫША','ВЕРХ ДОМА'],['ПОЛ','НИЗ КОМНАТЫ'],['СТЕНА','ДЕРЖИТ КРЫШУ'],
+['ЛЕСТНИЦА','ВЕДЁТ ВВЕРХ'],['БАЛКОН','МАЛЕНЬКАЯ ТЕРРАСА'],
+['КОРОВА','МЫЧИТ И ДАЁТ МОЛОКО'],['КОЗА','БОДАТАЯ С РОЖКАМИ'],['ОВЦА','ШЕРСТЯНАЯ ПОСТАВЩИЦА'],['БАРАН','УПРЯМЫЙ КАК ОН'],
+['КОНЬ','СКАЧЕТ С ГРИВОЙ'],['ЛОШАДЬ','ТЯНЕТ ВОЗ'],['СВИНЬЯ','ЛЮБИТ ЖЕЛУДИ'],['КУРИЦА','НЕСЁТ ЯЙЦА'],
+['ПЕТУХ','БУДИТ ПО УТРАМ'],['ЦЫПЛЕНОК','МАЛЕНЬКИЙ КУРИНЫЙ'],['УТКА','КРЯКАЕТ И ПЛАВАЕТ'],['ГУСЬ','ШИПИТ И ЩИПЛЕТ'],
+['ИНДЮК','ВАЖНАЯ ПТИЦА'],['СТРАУС','ПТИЦА БЕЗ ПОЛЁТА'],['ПИНГВИН','ФРАК НА ЛЬДИНЕ'],['ТЮЛЕНЬ','ЛЕЖИТ НА ЛЬДИНЕ'],
+['МОРЖ','УСЫ И КЛЫКИ'],['КИТ','САМЫЙ БОЛЬШОЙ'],['ДЕЛЬФИН','УМНЫЙ ПЛОВЕЦ'],['АКУЛА','ЗУБАСТАЯ ХИЩНИЦА'],
+['ЧЕРЕПАХА','МЕДЛЕННАЯ С ПАНЦИРЕМ'],['ЛЯГУШКА','КВАКАЕТ В ПРУДУ'],['ЖАБА','БОРОДАВЧАТАЯ'],['ЗМЕЯ','ШИПИТ И ПОЛЗЁТ'],
+['КОБРА','КАПЮШОН НА ГОЛОВЕ'],['ПИТОН','БОЛЬШОЙ УДАВ'],['ЯЩЕРИЦА','ОТБРАСЫВАЕТ ХВОСТ'],['ГЕККОН','ЛИПКИЕ ЛАПКИ'],
+['КРОКОДИЛ','ЗУБАСТОЕ БРЕВНО'],['БЕГЕМОТ','ТОЛСТЯК В ВОДЕ'],['СЛОН','НОС ВМЕСТО РУКИ'],['ЖИРАФ','ШЕЯ ДО НЕБА'],
+['ЗЕБРА','В ПОЛОСОЧКУ'],['ТИГР','ПОЛОСАТЫЙ ХИЩНИК'],['ЛЕВ','ЦАРЬ ЗВЕРЕЙ'],['ГЕПАРД','САМЫЙ БЫСТРЫЙ'],
+['ПАНТЕРА','ЧЁРНАЯ КОШКА'],['РЫСЬ','КИСТОЧКИ НА УШАХ'],['КАБАН','ДИКИЙ СВИН'],['ОЛЕНЬ','РОГА ВЕТВИСТЫЕ'],
+['ЛОСЬ','СОХАТЫЙ'],['КОСУЛЯ','МАЛЕНЬКАЯ ОЛЕНЬЯ'],['ЕЖ','КОЛЮЧИЙ КЛУБОК'],['БОБР','СТРОИТ ПЛОТИНЫ'],
+['ВЫДРА','ПЛАВАЕТ В РЕКЕ'],['КУНИЦА','ПУШИСТАЯ ОХОТНИЦА'],['НОРКА','ЦЕННЫЙ МЕХ'],['СОБОЛЬ','МЕХ ЗОЛОТОЙ'],
+['ГОРНОСТАЙ','БЕЛЫЙ ЗИМОЙ'],['ЛАСКА','МАЛЕНЬКАЯ ХИЩНИЦА'],['СУРОК','СВИСТИТ ИЗ НОРЫ'],['БУРУНДУК','ПОЛОСАТЫЙ МАЛЮТКА'],
+['СУСЛИК','СТОЛБИКОМ СТОИТ'],['ТУШКАНЧИК','ПРЫГУН ПУСТЫНИ'],['МЫШЬ','ПИЩИТ И ГРЫЗЁТ'],['КРЫСА','ХВОСТАТАЯ В ПОДВАЛЕ'],
+['ХОМЯК','ЩЁКИ КАК МЕШКИ'],['ПОПУГАЙ','ГОВОРИТ СЛОВАМИ'],['КАКАДУ','ХОХЛАТЫЙ ПОПУГАЙ'],['АРА','ЯРКИЙ ПОПУГАЙ'],
+['КАНАРЕЙКА','ПОЁТ В КЛЕТКЕ'],['ЩИГОЛ','ПЕВЧАЯ ПТАХА'],['СОЛОВЕЙ','ПОЁТ НОЧЬЮ'],['ВОРОБЕЙ','ЧИРИКАЕТ У ОКНА'],
+['ВОРОНА','КАРКАЕТ'],['ГРАЧ','ПРИЛЕТАЕТ ПЕРВЫМ'],['СКВОРЕЦ','ЖИВЁТ В СКВОРЕЧНИКЕ'],['ДЯТЕЛ','СТУЧИТ ПО СТВОЛУ'],
+['КУКУШКА','СЧИТАЕТ ГОДЫ'],['СОВА','ОХОТИТСЯ НОЧЬЮ'],['ФИЛИН','УШАСТАЯ СОБА'],['САПСАН','БЫСТРЕЙШАЯ ПТИЦА'],
+['ОРЛАН','БЕЛОХВОСТЫЙ ХИЩНИК'],['ЯСТРЕБ','ХВАТКИЙ ОХОТНИК'],['КОРШУН','ПАРИТ В НЕБЕ'],['СТРИЖ','ЛЕТАЕТ СТРЕМИТЕЛЬНО'],
+['ЛАСТОЧКА','ЛЕПИТ ГНЕЗДО'],['ЛЕБЕДЬ','БЕЛАЯ ГРАЦИЯ'],['ПЕЛИКАН','МЕШОК ПОД КЛЮВОМ'],['АИСТ','СТОИТ НА КРЫШЕ'],
+['ЦАПЛЯ','ХОДИТ ПО БОЛОТУ'],['ЖУРАВЛЬ','КЛИН В НЕБЕ'],['ЧАЙКА','КРИЧИТ У МОРЯ'],['АЛЬБАТРОС','ГИГАНТ ОКЕАНА'],
+['БАКЛАН','НЫРЯЕТ ЗА РЫБОЙ'],['УДОД','ХОХЛАТЫЙ С ДЛИННЫМ КЛЮВОМ'],['ИВОЛГА','ЗОЛОТАЯ ПТИЦА'],['СОРОКА','БЕЛОБОКАЯ'],
+['ГЛУХАРЬ','ТОКУЕТ В ЛЕСУ'],['ТЕТЕРЕВ','ЧЕРНОБРОВЫЙ'],['РЯБЧИК','МАЛЕНЬКИЙ ЛЕСНОЙ'],['КУРОПАТКА','СНЕЖНАЯ ПТИЦА'],
+['ФАЗАН','ЯРКАЯ ЛЕСНАЯ ПТИЦА'],['ПАВЛИН','ХВАСТУН С ХВОСТОМ'],['ПЕРЕПЕЛ','МАЛЕНЬКАЯ ДИЧЬ'],['ГОЛУБЬ','ВОРКУЕТ НА КРЫШЕ'],
+['ГОРЛИЦА','ЛЕСНОЙ ГОЛУБЬ'],
+['ВРАЧ','ЛЕЧИТ ЛЮДЕЙ'],['УЧИТЕЛЬ','СЕЕТ РАЗУМНОЕ'],['ПОВАР','ГОТОВИТ ЕДУ'],['ПЕКАРЬ','ПЕЧЁТ ХЛЕБ'],
+['ПОРТНОЙ','ШЬЁТ ОДЕЖДУ'],['САПОЖНИК','ЧИНИТ ОБУВЬ'],['ПЛОТНИК','РАБОТАЕТ С ДЕРЕВОМ'],['СТОЛЯР','ДЕЛАЕТ МЕБЕЛЬ'],
+['КУЗНЕЦ','КУЁТ МЕТАЛЛ'],['СВАРЩИК','СОЕДИНЯЕТ ОГНЁМ'],['МАЛЯР','КРАСИТ СТЕНЫ'],['ШТУКАТУР','РОВНЯЕТ СТЕНЫ'],
+['ПЛИТОЧНИК','КЛАДЁТ КАФЕЛЬ'],['САНТЕХНИК','ЧИНИТ ТРУБЫ'],['ЭЛЕКТРИК','ДРУЖИТ С ТОКОМ'],['ВОДИТЕЛЬ','ВЕДЁТ МАШИНУ'],
+['ПИЛОТ','ВЕДЁТ САМОЛЁТ'],['КАПИТАН','ГЛАВНЫЙ НА СУДНЕ'],['МАТРОС','СЛУЖИТ НА ФЛОТЕ'],['РЫБАК','ЛОВИТ РЫБУ'],
+['ОХОТНИК','ИДЁТ ПО СЛЕДУ'],['ГРИБНИК','БРОДИТ С КОРЗИНОЙ'],['САДОВНИК','РАСТИТ ЦВЕТЫ'],['ФЕРМЕР','РАБОТАЕТ НА ЗЕМЛЕ'],
+['ПАСЕЧНИК','ДРУЖИТ С ПЧЁЛАМИ'],['ПАСТУХ','ПАСЁТ СТАДО'],['ЕГЕРЬ','СЛЕДИТ ЗА ЛЕСОМ'],['ЛЕСНИК','ХОЗЯИН ЛЕСА'],
+['ПОЖАРНЫЙ','ТУШИТ ОГОНЬ'],['КОСМОНАВТ','ЛЕТАЕТ К ЗВЁЗДАМ'],['УЧЕНЫЙ','ИЩЕТ ИСТИНУ'],['ФИЗИК','ИЗУЧАЕТ ПРИРОДУ'],
+['ХИМИК','МЕШАЕТ РЕАКТИВЫ'],['БИОЛОГ','ИЗУЧАЕТ ЖИВОЕ'],['ГЕОЛОГ','ЧИТАЕТ КАМНИ'],['ИСТОРИК','ЗНАЕТ ПРОШЛОЕ'],
+['ПИСАТЕЛЬ','СОЧИНЯЕТ КНИГИ'],['ПОЭТ','ПИШЕТ СТИХИ'],['ХУДОЖНИК','РИСУЕТ МИР'],['МУЗЫКАНТ','ИГРАЕТ МЕЛОДИИ'],
+['ПИАНИСТ','ИГРАЕТ НА КЛАВИШАХ'],['СКРИПАЧ','ВОДИТ СМЫЧКОМ'],['ГИТАРИСТ','ЩИПЛЕТ СТРУНЫ'],['БАРАБАНЩИК','БЬЁТ В РИТМ'],
+['ПЕВЕЦ','ВЫВОДИТ ГОЛОСОМ'],['ТАНЦОР','ДВИЖЕТСЯ В ТАКТ'],['БАЛЕРИНА','КРУЖИТСЯ НА ПУАНТАХ'],['АРТИСТ','ИГРАЕТ НА СЦЕНЕ'],
+['КЛОУН','СМЕШИТ В ЦИРКЕ'],['ФОКУСНИК','УДИВЛЯЕТ ТРЮКАМИ'],['АКРОБАТ','ПРЫГАЕТ И ГНЁТСЯ'],['СПОРТСМЕН','СТАВИТ РЕКОРДЫ'],
+['ФУТБОЛИСТ','ГОНЯЕТ МЯЧ'],['ХОККЕИСТ','ШАЙБА И КЛЮШКА'],['ТЕННИСИСТ','РАКЕТКА И КОРТ'],['ШАХМАТИСТ','ДУМАЕТ НАД ДОСКОЙ'],
+['ПЛАВЕЦ','СКОЛЬЗИТ В ВОДЕ'],['БЕГУН','МЧИТСЯ ПО ДОРОЖКЕ'],['ЛЫЖНИК','СКОЛЬЗИТ ПО СНЕГУ'],['БОРЕЦ','СХВАТКА НА КОВРЕ'],
+['ГИМНАСТ','ГИБОК И СИЛЁН'],['ТУРИСТ','ХОДИТ С РЮКЗАКОМ'],['АЛЬПИНИСТ','ПОКОРЯЕТ ВЕРШИНЫ'],
+['СУП','ПЕРВОЕ БЛЮДО'],['БОРЩ','КРАСНЫЙ СУП'],['КАША','ЗАВТРАК ИЗ КРУПЫ'],['ПЛОВ','РИС С МЯСОМ'],
+['МАНТЫ','БОЛЬШИЕ ПЕЛЬМЕНИ'],['ПЕЛЬМЕНИ','МЯСНЫЕ МЕШОЧКИ'],['ВАРЕНИКИ','С КАРТОШКОЙ ИЛИ ВИШНЕЙ'],['КОТЛЕТА','МЯСНАЯ ЛЕПЁШКА'],
+['СОСИСКА','ВАРЁНАЯ КОЛБАСКА'],['КОЛБАСА','БУТЕРБРОДНАЯ'],['СЫР','ДЫРЧАТЫЙ ДЕЛИКАТЕС'],['ТВОРОГ','БЕЛЫЙ КИСЛОМОЛОЧНЫЙ'],
+['СМЕТАНА','БЕЛАЯ ДОБАВКА'],['КЕФИР','КИСЛЫЙ НАПИТОК'],['ЙОГУРТ','СЛАДКИЙ КИСЛОМОЛОЧНЫЙ'],['МОРОЖЕНОЕ','ХОЛОДНОЕ ЛАКОМСТВО'],
+['ТОРТ','ПРАЗДНИЧНЫЙ СЛОЁНЫЙ'],['ПИРОГ','ПЕЧЁНЫЙ С НАЧИНКОЙ'],['БУЛКА','МЯГКАЯ ВЫПЕЧКА'],['БАТОН','ДЛИННЫЙ ХЛЕБ'],
+['БАГЕТ','ФРАНЦУЗСКИЙ БАТОН'],['ПОНЧИК','С ДЫРКОЙ И ГЛАЗУРЬЮ'],['ПРЯНИК','МЕДОВЫЙ СУВЕНИР'],['ПЕЧЕНЬЕ','К ЧАЮ'],
+['ВАФЛЯ','КЛЕТЧАТАЯ СЛАДОСТЬ'],['ШОКОЛАД','СЛАДКАЯ ПЛИТКА'],['КОНФЕТА','В ФАНТИКЕ'],['КАРАМЕЛЬ','ЛЕДЕНЕЦ'],
+['МАРМЕЛАД','ФРУКТОВАЯ СЛАДОСТЬ'],['ХАЛВА','ВОСТОЧНАЯ СЛАДОСТЬ'],['ЛИМОНАД','ШИПУЧИЙ НАПИТОК'],['КВАС','ХЛЕБНЫЙ НАПИТОК'],
+['МОРС','ЯГОДНЫЙ НАПИТОК'],['КИСЕЛЬ','ГУСТОЙ ЯГОДНЫЙ'],['КОМПОТ','ФРУКТОВЫЙ ОТВАР'],['ЧАЙ','ЗАВАРИВАЮТ КИПЯТКОМ'],
+['КОФЕ','БОДРИТ ПО УТРАМ'],['КАКАО','ДЕТСКИЙ НАПИТОК'],['СОК','ВЫЖАТЫЙ ФРУКТ'],['ВОДА','БЕЗ НЕЁ НИКАК'],
+['СЛИВКИ','ЖИРНОЕ МОЛОКО'],['МАСЛО','НАМАЗАТЬ НА ХЛЕБ'],['СОЛЬ','БЕЛАЯ ПРИПРАВА'],['ПЕРЕЦ','ЖГУЧАЯ ПРИПРАВА'],
+['УКСУС','КИСЛАЯ ЖИДКОСТЬ'],['ГОРЧИЦА','ЯДРЁНАЯ ПРИПРАВА'],['ХРЕН','ЗЛЕЕ ГОРЧИЦЫ'],['МАЙОНЕЗ','БЕЛЫЙ СОУС'],
+['КЕТЧУП','ТОМАТНЫЙ СОУС'],['СОУС','ПОДЛИВА К БЛЮДУ'],['БУЛЬОН','ПРОЗРАЧНЫЙ ОТВАР'],['ОКРОШКА','ХОЛОДНЫЙ СУП'],
+['УХА','РЫБНЫЙ СУП'],['СОЛЯНКА','СБОРНЫЙ СУП'],['ГУЛЯШ','МЯСО С ПОДЛИВОЙ'],['РАГУ','ОВОЩНОЕ БЛЮДО'],
+['ОМЛЕТ','ВЗБИТЫЕ ЯЙЦА'],['ЯИЧНИЦА','ЖАРЕНЫЕ ЯЙЦА'],['БЛИНЫ','КРУГЛЫЕ КАК СОЛНЦЕ'],['ОЛАДЬИ','МАЛЕНЬКИЕ БЛИНЫ'],
+['СЫРНИКИ','ИЗ ТВОРОГА'],['ЗАПЕКАНКА','ИЗ ДУХОВКИ'],['КАСТРЮЛЯ','В НЕЙ ВАРЯТ'],['СКОВОРОДА','НА НЕЙ ЖАРЯТ'],
+['ДУРШЛАГ','С ДЫРКАМИ ДЛЯ ВОДЫ'],['МИСКА','ГЛУБОКАЯ ПОСУДА'],['ТАРЕЛКА','ПЛОСКАЯ ПОСУДА'],['ЧАШКА','С РУЧКОЙ ДЛЯ ЧАЯ'],
+['КРУЖКА','БОЛЬШАЯ С РУЧКОЙ'],['СТАКАН','ГРАНЁНЫЙ'],['БОКАЛ','ДЛЯ ВИНА'],['ЛОЖКА','ЗАЧЕРПЫВАЕТ'],
+['ВИЛКА','НАКАЛЫВАЕТ'],['НОЖ','РЕЖЕТ'],['ЛОПАТКА','ПЕРЕВОРАЧИВАЕТ'],['ВЕНЧИК','ВЗБИВАЕТ'],
+['МИКСЕР','ЭЛЕКТРИЧЕСКИЙ ВЗБИВАТЕЛЬ'],['БЛЕНДЕР','ИЗМЕЛЬЧАЕТ'],['МЯСОРУБКА','КРУТИТ ФАРШ'],['ХОЛОДИЛЬНИК','ХРАНИТ ХОЛОД'],
+['ПЛИТА','НА НЕЙ ГОТОВЯТ'],['ДУХОВКА','ПЕЧЁТ ВНУТРИ'],['ЧАЙНИК','СВИСТИТ НА ПЛИТЕ'],['ТОСТЕР','ПОДЖАРИВАЕТ ХЛЕБ'],
+['МАШИНА','ЕЗДИТ НА КОЛЁСАХ'],['ГРУЗОВИК','ВОЗИТ ГРУЗЫ'],['ФУРА','БОЛЬШОЙ ГРУЗОВИК'],['АВТОБУС','ВОЗИТ ПАССАЖИРОВ'],
+['ТРОЛЛЕЙБУС','С РОЖКАМИ'],['ТРАМВАЙ','ЗВЕНИТ ПО РЕЛЬСАМ'],['МЕТРО','ПОД ЗЕМЛЁЙ'],['ЭЛЕКТРИЧКА','ПРИГОРОДНЫЙ ПОЕЗД'],
+['ВАГОН','ЧАСТЬ ПОЕЗДА'],['ЛОКОМОТИВ','ТЯНЕТ СОСТАВ'],['ТЕПЛОВОЗ','НА ДИЗЕЛЕ'],['ПАРОВОЗ','НА ПАРУ'],
+['ВЕЛОСИПЕД','ДВА КОЛЕСА И ПЕДАЛИ'],['САМОКАТ','ОТТАЛКИВАТЬСЯ НОГОЙ'],['МОТОЦИКЛ','ДВА КОЛЕСА С МОТОРОМ'],['КОРАБЛЬ','ПЛЫВЁТ ПО МОРЮ'],
+['ЛАЙНЕР','БОЛЬШОЙ КОРАБЛЬ'],['ПАРОХОД','С ТРУБОЙ'],['КАТЕР','БЫСТРЫЙ НА ВОДЕ'],['ЛОДКА','МАЛЕНЬКАЯ НА ВОДЕ'],
+['ЯХТА','ПОД ПАРУСОМ'],['ПАРУС','ЛОВИТ ВЕТЕР'],['ПЛОТ','ИЗ БРЁВЕН'],['КАНОЭ','С ОДНИМ ВЕСЛОМ'],
+['БАЙДАРКА','УЗКАЯ ЛОДКА'],['ДИРИЖАБЛЬ','ЛЕТАЕТ С ГАЗОМ'],['РАКЕТА','ЛЕТИТ В КОСМОС'],['СПУТНИК','КРУЖИТ ВОКРУГ'],
+['ДОМ','В НЁМ ЖИВУТ'],['ИЗБА','ДЕРЕВЯННЫЙ ДОМ'],['КОТТЕДЖ','ЗАГОРОДНЫЙ ДОМ'],['ДАЧА','ЛЕТНИЙ ДОМ'],
+['БАШНЯ','ВЫСОКАЯ КРУГЛАЯ'],['КРЕМЛЬ','КРЕПОСТЬ В ЦЕНТРЕ'],['ДВОРЕЦ','ЖИВЁТ ЦАРЬ'],['ХИЖИНА','МАЛЕНЬКИЙ ДОМИК'],
+['ШАЛАШ','ИЗ ВЕТОК'],['ПАЛАТКА','ТУРИСТСКИЙ ДОМ'],['ЮРТА','КОЧЕВОЙ ДОМ'],['ВИГВАМ','ИНДЕЙСКИЙ ДОМ'],
+['МАЯК','СВЕТИТ КОРАБЛЯМ'],['МОСТ','СОЕДИНЯЕТ БЕРЕГА'],['ТОННЕЛЬ','ПОД ЗЕМЛЁЙ ИЛИ ВОДОЙ'],['ДОРОГА','ПО НЕЙ ЕДУТ'],
+['ТРОПА','УЗКАЯ ДОРОЖКА'],['УЛИЦА','МЕЖДУ ДОМОВ'],['ПЛОЩАДЬ','ОТКРЫТОЕ МЕСТО'],['ПАРК','ГУЛЯЮТ СРЕДИ ДЕРЕВЬЕВ'],
+['СКВЕР','МАЛЕНЬКИЙ ПАРК'],['САД','РАСТУТ ПЛОДЫ'],['ОГОРОД','РАСТУТ ОВОЩИ'],['ПОЛЕ','РАСТЁТ ПШЕНИЦА'],
+['ЛУГ','ЦВЕТЁТ ТРАВА'],['МАГАЗИН','ПОКУПАЮТ ТОВАРЫ'],['АПТЕКА','ЛЕКАРСТВА'],['БАНК','ХРАНЯТ ДЕНЬГИ'],
+['ПОЧТА','ПИСЬМА И ПОСЫЛКИ'],['ШКОЛА','УЧАТ ДЕТЕЙ'],['БИБЛИОТЕКА','ХРАНЯТ КНИГИ'],['МУЗЕЙ','ХРАНЯТ ИСТОРИЮ'],
+['ТЕАТР','ИГРАЮТ СПЕКТАКЛИ'],['КИНО','СМОТРЯТ ФИЛЬМЫ'],['ЦИРК','ШОУ С ЖИВОТНЫМИ'],['СТАДИОН','СОРЕВНОВАНИЯ'],
+['БАССЕЙН','ПЛАВАЮТ В ПОМЕЩЕНИИ'],['БОЛЬНИЦА','ЛЕЧАТ'],['ВОКЗАЛ','ОТПРАВЛЯЮТСЯ ПОЕЗДА'],['АЭРОПОРТ','ОТПРАВЛЯЮТСЯ САМОЛЁТЫ'],
+['ПРИЧАЛ','ШВАРТУЮТСЯ СУДА'],['ГАРАЖ','СТОИТ МАШИНА'],['САРАЙ','ХРАНЯТ ИНВЕНТАРЬ'],['ПОГРЕБ','ХРАНЯТ ОВОЩИ'],
+['ЧЕРДАК','ПОД КРЫШЕЙ'],['ПОДВАЛ','ПОД ДОМОМ'],['ТЕРРАСА','ОТКРЫТАЯ ПЛОЩАДКА'],['КРЫЛЬЦО','СТУПЕНИ У ВХОДА'],
+['ЗАБОР','ОГОРАЖИВАЕТ УЧАСТОК'],['ВОРОТА','ВЪЕЗД ВО ДВОР'],['КАЛИТКА','МАЛЕНЬКАЯ ДВЕРЬ В ЗАБОРЕ'],
+['ОБЛАКО','БЕЛОЕ В НЕБЕ'],['АЙСБЕРГ','ПЛАВУЧАЯ ЛЬДИНА'],['ЛАВИНА','СНЕГ С ГОР'],['ВУЛКАН','ИЗВЕРГАЕТ ЛАВУ'],
+['ЛАВА','РАСПЛАВ КАМНЯ'],['МАГМА','ПОД ЗЕМЛЁЙ'],['ГЕЙЗЕР','БЬЁТ КИПЯТКОМ'],['РОДНИК','БЬЁТ ИЗ ЗЕМЛИ'],
+['ИСТОЧНИК','НАЧАЛО РЕКИ'],['ВОДОПАД','ВОДА С ОБРЫВА'],['ПРУД','СТОЯЧАЯ ВОДА'],['ОЗЕРО','БОЛЬШАЯ ВОДА В БЕРЕГАХ'],
+['БОЛОТО','ТОПКАЯ ТОПЬ'],['ТОПЬ','ГИБЛОЕ МЕСТО'],['ПУСТЫНЯ','ПЕСКИ БЕЗ ВОДЫ'],['БАРХАН','ПЕСЧАНЫЙ ХОЛМ'],
+['ДЮНА','ПЕСЧАНАЯ ГОРКА'],['ОАЗИС','ВОДА В ПУСТЫНЕ'],['СТЕПЬ','ТРАВА ДО ГОРИЗОНТА'],['ТАЙГА','ХВОЙНЫЙ ЛЕС'],
+['ТУНДРА','ХОЛОДНАЯ РАВНИНА'],['СУГРОБ','НАМЕЛО СНЕГА'],['МЕТЕЛЬ','МЕТЁТ ПОЗЁМКА'],['БУРАН','СНЕЖНАЯ БУРЯ'],
+['ПОЗЕМКА','СТЕЛЕТСЯ ПО СНЕГУ'],['НАЛЕДЬ','ЛЁД НА ДОРОГАХ'],['КАПЕЛЬ','ПАДАЕТ С КРЫШ'],
+['МЯЧ','КРУГЛЫЙ И ПРЫГУЧИЙ'],['ГАНТЕЛЬ','ТЯЖЁЛАЯ ДЛЯ РУКИ'],['СКАКАЛКА','ПРЫГАЮТ ЧЕРЕЗ'],['САНИ','ЗИМНЯЯ ПОВОЗКА'],
+['КЛЮШКА','БЬЁТ ПО ШАЙБЕ'],['СНОУБОРД','ДОСКА ДЛЯ СНЕГА'],['НАРТЫ','СОБАЧЬЯ ПОВОЗКА'],['АРКАН','ПЕТЛЯ ЛОВЦА'],
+['КАПКАН','ЛОВИТ ЗВЕРЯ'],['УДОЧКА','ЛОВИТ РЫБУ'],['КРЮЧОК','ЦЕПЛЯЕТ РЫБУ'],['ЧЕРВЯК','НАЖИВКА'],
+['ПРИМАНКА','МАНИТ ЗВЕРЯ'],['КОРМУШКА','ДЛЯ ПТИЦ'],['ГНЕЗДО','ДОМ ПТИЦ'],['СКВОРЕЧНИК','ДОМИК ДЛЯ ПТИЦ'],
+['ДУПЛО','ДОМ В ДЕРЕВЕ'],['БЕРЛОГА','ЗИМНИЙ ДОМ МЕДВЕДЯ'],['НОРА','ДОМ ЛИСЫ'],['ЛОГОВО','ДОМ ВОЛКА'],
+['УЛЕЙ','ДОМ ПЧЁЛ'],['ПАСЕКА','РЯД УЛЬЕВ'],['СОТЫ','ВОСКОВЫЕ ЯЧЕЙКИ'],['ВОСК','МАТЕРИАЛ СВЕЧЕЙ'],
+['ФИТИЛЬ','ГОРИТ В СВЕЧЕ'],['КЕРОСИН','ТОПЛИВО ЛАМПЫ'],['ФОНАРЬ','СВЕТИТ НА УЛИЦЕ'],['ФЕРМА','СЕЛЬСКОЕ ХОЗЯЙСТВО'],
+['ТЕПЛИЦА','СТЕКЛЯННЫЙ САД'],['ПАРНИК','МАЛЕНЬКАЯ ТЕПЛИЦА'],['ГРЯДКА','РАСТЁТ ОВОЩ'],['РАССАДА','МОЛОДЫЕ РОСТКИ'],
+['СЕМЯ','ИЗ НЕГО РАСТЁТ'],['ЗЕРНО','МАЛЕНЬКОЕ СЕМЯ'],['КОЛОС','ДЕРЖИТ ЗЁРНА'],['СОЛОМА','СУХИЕ СТЕБЛИ'],
+['СЕНО','СУШЁНАЯ ТРАВА'],
+/* --- ПАК: КОСМОС И НАУКА (50) --- */
+['ЗВЕЗДА','НОЧНОЙ ОГОНЁК НЕБА'],['ПЛАНЕТА','КРУЖИТ ВОКРУГ СОЛНЦА'],['ЛУНА','СОСЕДКА ЗЕМЛИ'],['СОЛНЦЕ','ДНЕВНОЕ СВЕТИЛО'],
+['МАРС','КРАСНАЯ ПЛАНЕТА'],['ВЕНЕРА','УТРЕННЯЯ ЗВЕЗДА'],['ЮПИТЕР','ПЛАНЕТА-ГИГАНТ'],['САТУРН','ПЛАНЕТА С КОЛЬЦАМИ'],
+['УРАН','ЛЕЖИТ НА БОКУ'],['НЕПТУН','САМАЯ СИНЯЯ'],['ПЛУТОН','РАЗЖАЛОВАННЫЙ'],['МЕРКУРИЙ','БЛИЖАЙШИЙ К СОЛНЦУ'],
+['ЗЕМЛЯ','НАШ ОБЩИЙ ДОМ'],['ОРБИТА','ПУТЬ ВОКРУГ СОЛНЦА'],['ГАЛАКТИКА','ЗВЁЗДНЫЙ ОСТРОВ'],['КОМЕТА','ЛЕТИТ С ХВОСТОМ'],
+['АСТЕРОИД','КАМЕНЬ В КОСМОСЕ'],['МЕТЕОРИТ','УПАЛ НА ЗЕМЛЮ'],['МЕТЕОР','ПАДАЮЩАЯ ЗВЕЗДА'],['ВСЕЛЕННАЯ','ВСЁ СУЩЕСТВУЮЩЕЕ'],
+['КОСМОС','ТАМ ЖИВУТ ЗВЁЗДЫ'],['АСТРОНОМ','ИЗУЧАЕТ ЗВЁЗДЫ'],['ТЕЛЕСКОП','СМОТРИТ ВДАЛЬ'],['МИКРОСКОП','СМОТРИТ ВГЛУБЬ'],
+['ЛУНОХОД','ЕЗДИТ ПО ЛУНЕ'],['СКАФАНДР','КОСМИЧЕСКИЙ КОСТЮМ'],['НЕВЕСОМОСТЬ','ВСЁ ПЛАВАЕТ'],['ГРАВИТАЦИЯ','ТЯНЕТ ВСЁ ВНИЗ'],
+['ВОЗДУХ','ИМ ДЫШАТ'],['АТМОСФЕРА','ВОЗДУШНАЯ ОБОЛОЧКА'],['ОЗОН','ЗАЩИЩАЕТ ОТ СОЛНЦА'],['ВАКУУМ','ПУСТОТА БЕЗ ВОЗДУХА'],
+['ЭНЕРГИЯ','СПОСОБНОСТЬ РАБОТАТЬ'],['АТОМ','МЕЛЬЧАЙШАЯ ЧАСТИЦА'],['МОЛЕКУЛА','СВЯЗКА АТОМОВ'],['ЭЛЕКТРОН','КРУТИТСЯ ВОКРУГ ЯДРА'],
+['ПРОТОН','ЖИВЁТ В ЯДРЕ'],['НЕЙТРОН','НЕЙТРАЛЬНЫЙ В ЯДРЕ'],['ЯДРО','ЦЕНТР АТОМА'],['МАГНИТ','ТЯНЕТ ЖЕЛЕЗО'],
+['КОМПАС','УКАЗЫВАЕТ СЕВЕР'],['БАРОМЕТР','МЕРИТ ДАВЛЕНИЕ'],['ТЕРМОМЕТР','МЕРИТ ТЕМПЕРАТУРУ'],['ВЕСЫ','МЕРЯТ МАССУ'],
+['ЛИНЗА','СОБИРАЕТ СВЕТ'],['ПРИЗМА','ДЕЛИТ СВЕТ НА ЦВЕТА'],['ЛАЗЕР','ТОНКИЙ ЛУЧ'],['РОБОТ','ЖЕЛЕЗНЫЙ ПОМОЩНИК'],
+['КОМПЬЮТЕР','ДУМАЮЩАЯ МАШИНА'],['ИНТЕРНЕТ','ВСЕМИРНАЯ СЕТЬ'],
+/* --- ПАК: ЕДА МИРА (50) --- */
+['ПИЦЦА','КРУГЛАЯ С СЫРОМ'],['СУШИ','РИС И РЫБА'],['РОЛЛ','КРУЧЁНЫЕ СУШИ'],['ШАШЛЫК','НА ШАМПУРАХ'],
+['МАНГАЛ','ЖАРОВНЯ ДЛЯ ШАШЛЫКА'],['САМСА','ВЫПЕЧКА С МЯСОМ'],['ХИНКАЛИ','ГРУЗИНСКИЕ ПЕЛЬМЕНИ'],['ЧЕБУРЕК','ЖАРЕНЫЙ ПИРОЖОК'],
+['ЛАВАШ','ТОНКАЯ ЛЕПЁШКА'],['БАКЛАЖАН','СИНЕНЬКИЙ ОВОЩ'],['КАБАЧОК','РОДСТВЕННИК ТЫКВЫ'],['ПАТИССОН','ТАРЕЛОЧНЫЙ ОВОЩ'],
+['СВЕКЛА','ГЛАВНАЯ В БОРЩЕ'],['РЕДИС','РОЗОВЫЙ И ОСТРЫЙ'],['РЕПА','ПРОЩЕ ПАРЕНОЙ'],['КАРТОФЕЛЬ','ВТОРОЙ ХЛЕБ'],
+['ШАМПИНЬОН','КУЛЬТУРНЫЙ ГРИБ'],['ОПЯТА','РАСТУТ НА ПНЕ'],['КЛУБНИКА','ХОРОША СО СЛИВКАМИ'],['ЗЕМЛЯНИКА','ЛЕСНАЯ МЕЛКАЯ'],
+['ЕЖЕВИКА','ЧЁРНАЯ ЯГОДА'],['ГОЛУБИКА','СИНИЯ ЯГОДА'],['БРУСНИКА','КРАСНАЯ И ТЕРПКАЯ'],['МОРОШКА','СЕВЕРНЫЙ ЯНТАРЬ'],
+['ГРАНАТ','ФРУКТ В ЗЁРНАХ'],['ИНЖИР','СЛАДКАЯ ФИГА'],['ФИНИК','СЛАДОСТЬ С ПАЛЬМЫ'],['ИЗЮМ','СУШЁНЫЙ ВИНОГРАД'],
+['КУРАГА','СУШЁНЫЙ АБРИКОС'],['ЧЕРНОСЛИВ','СУШЁНАЯ СЛИВА'],['МИНДАЛЬ','ОРЕХ ДЛЯ МАРЦИПАНА'],['ФУНДУК','ОРЕХ ДЛЯ ШОКОЛАДА'],
+['ФИСТАШКА','ЗЕЛЁНЫЙ ОРЕШЕК'],['КОКОС','С МОЛОКОМ ВНУТРИ'],['АНАНАС','В КОЛЮЧЕЙ ШКУРКЕ'],['МАНГО','ТРОПИЧЕСКАЯ СЛАДОСТЬ'],
+['ПАПАЙЯ','ДЫНЯ НА ДЕРЕВЕ'],['КИВИ','ВОЛОСАТЫЙ ФРУКТ'],['ЛИМОН','ОЧЕНЬ КИСЛЫЙ'],['АПЕЛЬСИН','РЫЖИЙ ШАР'],
+['МАНДАРИН','НОВОГОДНИЙ ФРУКТ'],['ГРЕЙПФРУТ','ГОРЬКИЙ ЦИТРУС'],['ВИНОГРАД','РАСТЁТ КИСТЯМИ'],['АБРИКОС','СОЛНЕЧНЫЙ ФРУКТ'],
+['ПЕРСИК','БАРХАТНЫЙ ФРУКТ'],['ГРУША','ЛАМПОЧКА НА ВЕТКЕ'],['СЛИВА','САДОВАЯ СИНЯЯ'],['ВИШНЯ','ДЛЯ КОМПОТА И ПИРОГА'],
+['ЧЕРЕШНЯ','СЛАДКАЯ СЕСТРА ВИШНИ'],['ЯБЛОКО','ФРУКТ ИЗ САДА'],
+/* --- ПАК: ИСКУССТВО И МУЗЫКА (50) --- */
+['КАРТИНА','ЖИВЁТ НА ХОЛСТЕ'],['ХОЛСТ','ПОЛОТНО ДЛЯ КРАСОК'],['КРАСКА','ДАЁТ ЦВЕТ'],['ГУАШЬ','ШКОЛЬНАЯ КРАСКА'],
+['АКВАРЕЛЬ','ПРОЗРАЧНАЯ КРАСКА'],['КИСТЬ','ИНСТРУМЕНТ ХУДОЖНИКА'],['ПАЛИТРА','ДОСКА ДЛЯ СМЕШИВАНИЯ'],['МУЗЫКА','ИСКУССТВО ЗВУКА'],
+['МЕЛОДИЯ','НАПЕВ'],['НОТА','ЗНАК ЗВУКА'],['АККОРД','НЕСКОЛЬКО НОТ РАЗОМ'],['ГАММА','МУЗЫКАЛЬНАЯ ЛЕСТНИЦА'],
+['СКРИПКА','СТРУННАЯ СО СМЫЧКОМ'],['ГИТАРА','ШЕСТЬ СТРУН'],['БАЛАЛАЙКА','ТРЕУГОЛЬНАЯ'],['ГУСЛИ','СТАРИННЫЕ СТРУНЫ'],
+['АРФА','ИГРАЮТ ПАЛЬЦАМИ'],['ФЛЕЙТА','ДУЮТ ПОПЕРЁК'],['ТРУБА','МЕДНЫЙ ГОЛОС'],['ТРОМБОН','МЕДНЫЙ С КУЛИСОЙ'],
+['САКСОФОН','ИЗОГНУТАЯ МЕДЬ'],['КЛАРНЕТ','ДЕРЕВЯННЫЙ ДУХОВОЙ'],['ФАГОТ','НИЗКИЙ ДУХОВОЙ'],['БАРАБАН','УДАРНЫЙ ИНСТРУМЕНТ'],
+['ЛИТАВРЫ','МЕДНЫЕ ЧАШИ'],['ФОРТЕПИАНО','КЛАВИШИ И СТРУНЫ'],['РОЯЛЬ','БОЛЬШОЕ ПИАНИНО'],['ПИАНИНО','ДОМАШНИЙ РОЯЛЬ'],
+['ОРГАН','ТРУБЫ В СОБОРЕ'],['АККОРДЕОН','РАСТЯГИВАЕТСЯ'],['БАЯН','КНОПОЧНЫЙ ГАРМОНИСТ'],['ГАРМОШКА','НАРОДНЫЙ ИНСТРУМЕНТ'],
+['ХОР','ПОЮТ ВМЕСТЕ'],['ДИРИЖЕР','ВЕДЁТ ПАЛОЧКОЙ'],['ОПЕРА','ПОЮЩИЙ ТЕАТР'],['БАЛЕТ','ТАНЦУЮЩИЙ ТЕАТР'],
+['ТАНЕЦ','ДВИЖЕНИЕ ПОД МУЗЫКУ'],['ВАЛЬС','ТАНЕЦ НА ТРИ ЧЕТВЕРТИ'],['ПОЛЬКА','ВЕСЁЛЫЙ ТАНЕЦ'],['КАДРИЛЬ','ТАНЕЦ В КВАДРАТЕ'],
+['ТАНГО','СТРАСТНЫЙ ТАНЕЦ'],['САМБА','КАРНАВАЛЬНЫЙ ТАНЕЦ'],['РУМБА','КУБИНСКИЙ ТАНЕЦ'],['СЦЕНА','МЕСТО ДЕЙСТВИЯ'],
+['КУЛИСЫ','БОКА СЦЕНЫ'],['ЗАНАВЕС','ОТКРЫВАЕТСЯ И ЗАКРЫВАЕТСЯ'],['АПЛОДИСМЕНТЫ','НАГРАДА АРТИСТУ'],['ОВАЦИЯ','АПЛОДИСМЕНТЫ СТОЯ'],
+['АНТРАКТ','ПЕРЕРЫВ В СПЕКТАКЛЕ'],['ЭТЮД','УЧЕБНАЯ ПЬЕСА']
+];
+var PALETTE = ['#2ee6d6','#ff4fa3','#ffd23a','#8d6eff','#4dd0e1','#ff9f43','#66bb6a','#f45fa0','#5c9dff','#c3e84f','#ff6e6e','#9ccc6a'];
+var KROWS = [
+  ['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х'],
+  ['Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э'],
+  ['Я','Ч','С','М','И','Т','Ь','Б','Ю','Ъ','Ё']
+];
+var COLS_MAX = 15;
+var UNIQUE_LEVELS = 30;
+var BG_THEMES = [
+  { sky1:'#0b1026', sky2:'#1a1030', aurora:['#2ee6d6','#8d6eff','#4dd0e1'], star:'#cfe3ff', glyph:'rgba(160,190,255,' },
+  { sky1:'#071a20', sky2:'#0d2a33', aurora:['#4dd0e1','#66bb6a','#2ee6d6'], star:'#d8fff4', glyph:'rgba(140,255,220,' },
+  { sky1:'#1a0b26', sky2:'#2a1040', aurora:['#ff4fa3','#8d6eff','#f45fa0'], star:'#ffd9f0', glyph:'rgba(255,160,220,' },
+  { sky1:'#201408', sky2:'#33210d', aurora:['#ffd23a','#ff9f43','#ffe082'], star:'#fff3d0', glyph:'rgba(255,210,120,' },
+  { sky1:'#081a10', sky2:'#0d3320', aurora:['#66bb6a','#2ee6d6','#c3e84f'], star:'#e0ffd8', glyph:'rgba(170,255,170,' }
+];
+var GLYPH_CHARS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ';
+
+/* ========== СОСТОЯНИЕ ========== */
+function el(id) { return document.getElementById(id); }
+var level = 1, coins = 0, best = 1, snd = true, showKB = true, chapter = 1;
+var words = [], grid = new Map(), cellEls = new Map();
+var cols = 0, rows = 0, cellSize = 40;
+var selId = 0, activeIdx = 0, hints = 8, mistakes = 0, hintsUsed = 0, doneCount = 0, state = 'play';
+var bgTheme = BG_THEMES[0];
+try {
+  coins = +localStorage.getItem('cw_c') || 0;
+  best = +localStorage.getItem('cw_b') || 1;
+  snd = localStorage.getItem('cw_s') !== '0';
+  showKB = localStorage.getItem('cw_k') !== '0';
+} catch (e) {}
+function save() {
+  try {
+    localStorage.setItem('cw_c', coins);
+    localStorage.setItem('cw_b', best);
+    localStorage.setItem('cw_s', snd ? '1' : '0');
+    localStorage.setItem('cw_k', showKB ? '1' : '0');
+  } catch (e) {}
+}
+function rngF(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function K(r, c) { return r + ',' + c; }
+function hexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function shuffleArr(arr, rng) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+var BANK = shuffleArr(POOL, rngF(20251213));
+function targetFor(n) {
+  if (n <= UNIQUE_LEVELS) { return Math.min(14, 6 + n); }
+  return Math.min(16, 6 + n);
+}
+function levelPool(n) {
+  if (n > UNIQUE_LEVELS) {
+    return shuffleArr(POOL, rngF(n * 977 + 11)).slice(0, targetFor(n));
+  }
+  var cum = 0;
+  for (var i = 1; i < n; i++) { cum += targetFor(i); }
+  var out = [];
+  for (var k = 0; k < targetFor(n); k++) {
+    out.push(BANK[(cum + k) % BANK.length]);
+  }
+  return out;
+}
+
+/* ========== ЗВУК ========== */
+var SND = {
+  ctx: null,
+  init: function () {
+    if (this.ctx) { return; }
+    try {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (A) { this.ctx = new A(); }
+    } catch (e) {}
+  },
+  ok: function () { return snd && this.ctx && !adLock; },
+  unlock: function () {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') { this.ctx.resume().catch(function () {}); }
+  },
+  tone: function (f, d, t, v, dl) {
+    if (!this.ok()) { return; }
+    d = d || 0.1; t = t || 'sine'; v = v || 0.13; dl = dl || 0;
+    var c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.type = t; o.frequency.value = f;
+    var s = c.currentTime + dl;
+    g.gain.setValueAtTime(0, s);
+    g.gain.linearRampToValueAtTime(v, s + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0006, s + d);
+    o.start(s); o.stop(s + d + 0.04);
+  },
+  key: function () { this.tone(520, 0.05, 'triangle', 0.09); },
+  good: function () { this.tone(740, 0.08, 'sine', 0.12); this.tone(988, 0.12, 'sine', 0.1, 0.06); },
+  bad: function () { this.tone(160, 0.16, 'sawtooth', 0.1); },
+  word: function () { this.tone(523, 0.18, 'triangle', 0.13); this.tone(659, 0.18, 'triangle', 0.13, 0.07); this.tone(784, 0.22, 'triangle', 0.13, 0.14); },
+  hint: function () { this.tone(1180, 0.1, 'sine', 0.1); this.tone(1560, 0.14, 'sine', 0.08, 0.08); },
+  win: function () {
+    var q = [523, 659, 784, 1046, 1318, 1568];
+    for (var i = 0; i < q.length; i++) { this.tone(q[i], 0.3, 'triangle', 0.15, i * 0.1); }
+  },
+  click: function () { this.tone(760, 0.04, 'square', 0.06); }
+};
+
+/* ========== SDK ========== */
+var ysdk = null, pksdk = null, pkReady = false, adLock = false, adLockSince = 0, rwB = false, lastFull = 0, PLATFORM = 'none';
+function detectPlatform() {
+  var h = '';
+  try { h = location.hostname || ''; } catch (e) {}
+  if (h.indexOf('pikabu.ru') >= 0) { return 'pikabu'; }
+  if (h.indexOf('yandex.') >= 0) { return 'yandex'; }
+  var t = '';
+  try { t = window.top.location.hostname || ''; } catch (e) {}
+  if (t) {
+    if (t.indexOf('pikabu.ru') >= 0) { return 'pikabu'; }
+    if (t.indexOf('yandex.') >= 0) { return 'yandex'; }
+  }
+  var r = '';
+  try { r = document.referrer || ''; } catch (e) {}
+  if (r.indexOf('pikabu.ru') >= 0) { return 'pikabu'; }
+  if (r.indexOf('yandex.') >= 0) { return 'yandex'; }
+  return 'none';
+}
+function setAdLock(v) {
+  adLock = v;
+  adLockSince = v ? Date.now() : 0;
+  if (SND.ctx) {
+    if (v) { SND.ctx.suspend().catch(function () {}); }
+    else if (snd) { SND.ctx.resume().catch(function () {}); }
+  }
+}
+function withTimeout(p, ms) {
+  var t = new Promise(function (res) { setTimeout(function () { res(null); }, ms); });
+  return Promise.race([Promise.resolve(p), t]);
+}
+function loadYandex() {
+  return new Promise(function (res) {
+    var done = false;
+    function fin(v) { if (!done) { done = true; res(v); } }
+    try {
+      var s = document.createElement('script');
+      s.src = 'https://yandex.ru/games/sdk/v2';
+      s.async = true;
+      s.onload = function () {
+        if (!window.YaGames) { fin(false); return; }
+        window.YaGames.init().then(function (k) { ysdk = k; fin(true); }).catch(function () { fin(false); });
+      };
+      s.onerror = function () { fin(false); };
+      document.body.appendChild(s);
+    } catch (e) { fin(false); }
+    setTimeout(function () { fin(false); }, 6000);
+  });
+}
+function loadPikabu() {
+  return new Promise(function (res) {
+    var done = false;
+    function fin(v) { if (!done) { done = true; res(v); } }
+    try {
+      var s = document.createElement('script');
+      s.src = 'https://games.pikabu.ru/sdk/sdk.js';
+      s.async = true;
+      s.onload = function () {
+        if (typeof PkbSDK === 'undefined') { fin(false); return; }
+        PkbSDK.init().then(function (k) { pksdk = k; pkReady = true; fin(true); }).catch(function () { fin(false); });
+      };
+      s.onerror = function () { fin(false); };
+      document.body.appendChild(s);
+    } catch (e) { fin(false); }
+    setTimeout(function () { fin(false); }, 6000);
+  });
+}
+function platformReady() {
+  try {
+    if (ysdk && ysdk.features && ysdk.features.LoadingAPI && ysdk.features.LoadingAPI.ready) {
+      ysdk.features.LoadingAPI.ready();
+    }
+  } catch (e) {}
+  try {
+    if (pksdk && pkReady && pksdk.gameStarted) { pksdk.gameStarted(); }
+  } catch (e) {}
+}
+function rvOK() {
+  if (ysdk) { return true; }
+  return !!(pksdk && pksdk.ads && pksdk.ads.rewarded && pksdk.ads.rewarded.isSupported);
+}
+function fullAd() {
+  var t = Date.now();
+  if (t - lastFull < 120000) { return Promise.resolve(); }
+  if (ysdk) {
+    lastFull = t; setAdLock(true);
+    return new Promise(function (res) {
+      var done = false;
+      function fin() { if (!done) { done = true; setAdLock(false); res(); } }
+      setTimeout(fin, 9000);
+      try {
+        ysdk.adv.showFullscreenAdv({ callbacks: { onClose: fin, onError: fin, offline: fin } });
+      } catch (e) { fin(); }
+    });
+  }
+  if (pksdk && pksdk.ads && pksdk.ads.fullscreen && pksdk.ads.fullscreen.isSupported) {
+    lastFull = t;
+    return withTimeout(pksdk.ads.fullscreen.canShow(), 2000).then(function (c) {
+      if (!c) { return null; }
+      setAdLock(true);
+      return withTimeout(pksdk.ads.fullscreen.show(), 6000).catch(function () {}).then(function () { setAdLock(false); });
+    }).catch(function () { setAdLock(false); });
+  }
+  return Promise.resolve();
+}
+function rewardAd(cb) {
+  if (rwB || adLock) { return; }
+  if (ysdk) {
+    rwB = true; setAdLock(true);
+    var fin = false;
+    function done() { if (!fin) { fin = true; rwB = false; setAdLock(false); } }
+    setTimeout(done, 60000);
+    try {
+      ysdk.adv.showRewardedVideo({ callbacks: { onRewarded: function () { cb(); }, onClose: done, onError: done } });
+    } catch (e) { done(); }
+    return;
+  }
+  if (!(pksdk && pksdk.ads && pksdk.ads.rewarded && pksdk.ads.rewarded.isSupported)) {
+    toast('Реклама недоступна');
+    return;
+  }
+  rwB = true; setAdLock(true);
+  withTimeout(pksdk.ads.rewarded.canShow(), 2000).then(function (c) {
+    if (!c) { toast('Реклама сейчас недоступна'); return null; }
+    return withTimeout(pksdk.ads.rewarded.show(), 30000).then(function (r) {
+      if (r && r.reward === true) { cb(); }
+      else { toast('Досмотри ролик до конца'); }
+    });
+  }).catch(function () {
+    toast('Реклама недоступна');
+  }).then(function () {
+    rwB = false; setAdLock(false);
+  });
+}
+
+/* ========== ЖИВОЙ ФОН ========== */
+var bgCv = el('bg'), bgCtx = bgCv.getContext('2d');
+var stars = [], glyphs = [];
+function newGlyph(anyY) {
+  return {
+    ch: GLYPH_CHARS.charAt(Math.floor(Math.random() * GLYPH_CHARS.length)),
+    x: Math.random(),
+    y: anyY ? Math.random() : 1.12,
+    s: 14 + Math.random() * 42,
+    a: 0.05 + Math.random() * 0.10,
+    vy: -(0.015 + Math.random() * 0.035),
+    vx: (Math.random() - 0.5) * 0.008,
+    rot: (Math.random() - 0.5) * 0.6,
+    vr: (Math.random() - 0.5) * 0.15
+  };
+}
+function bgInit() {
+  stars = [];
+  for (var i = 0; i < 110; i++) {
+    stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, ph: Math.random() * 6.28, sp: 0.5 + Math.random() * 1.5 });
+  }
+  glyphs = [];
+  for (var q = 0; q < 40; q++) { glyphs.push(newGlyph(true)); }
+}
+function bgResize() {
+  var d = Math.min(2, devicePixelRatio || 1);
+  bgCv.width = innerWidth * d;
+  bgCv.height = innerHeight * d;
+  bgCv.style.width = innerWidth + 'px';
+  bgCv.style.height = innerHeight + 'px';
+  bgCtx.setTransform(d, 0, 0, d, 0, 0);
+}
+function bgDraw(t, dt) {
+  var w = innerWidth, h = innerHeight;
+  var g = bgCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, bgTheme.sky1);
+  g.addColorStop(1, bgTheme.sky2);
+  bgCtx.fillStyle = g;
+  bgCtx.fillRect(0, 0, w, h);
+  var b, x;
+  for (b = 0; b < 3; b++) {
+    bgCtx.save();
+    bgCtx.globalAlpha = 0.10;
+    var col = bgTheme.aurora[b % bgTheme.aurora.length];
+    var grad = bgCtx.createLinearGradient(0, h * 0.10 + b * 60, 0, h * 0.60 + b * 60);
+    grad.addColorStop(0, col);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    bgCtx.fillStyle = grad;
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, h);
+    for (x = 0; x <= w + 40; x += 40) {
+      var y = h * 0.30 + b * 70 + Math.sin(x * 0.004 + t * 0.00025 + b * 2) * 40 + Math.sin(x * 0.0011 - t * 0.00015) * 26;
+      bgCtx.lineTo(x, y);
+    }
+    bgCtx.lineTo(w, h);
+    bgCtx.closePath();
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+  var i;
+  for (i = 0; i < stars.length; i++) {
+    var s = stars[i];
+    var tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.001 * s.sp + s.ph));
+    bgCtx.globalAlpha = tw * 0.85;
+    bgCtx.fillStyle = bgTheme.star;
+    bgCtx.beginPath();
+    bgCtx.arc(s.x * w, s.y * h * 0.72, s.r, 0, 6.28);
+    bgCtx.fill();
+  }
+  bgCtx.globalAlpha = 1;
+  var mx = w * 0.87, my = h * 0.13, mr = Math.min(w, h) * 0.055;
+  var mg = bgCtx.createRadialGradient(mx, my, mr * 0.2, mx, my, mr * 3.2);
+  mg.addColorStop(0, 'rgba(255,244,214,0.45)');
+  mg.addColorStop(1, 'rgba(255,244,214,0)');
+  bgCtx.fillStyle = mg;
+  bgCtx.beginPath(); bgCtx.arc(mx, my, mr * 3.2, 0, 6.28); bgCtx.fill();
+  bgCtx.fillStyle = '#f4ecd8';
+  bgCtx.beginPath(); bgCtx.arc(mx, my, mr, 0, 6.28); bgCtx.fill();
+  bgCtx.fillStyle = 'rgba(180,170,150,0.5)';
+  bgCtx.beginPath(); bgCtx.arc(mx - mr * 0.3, my - mr * 0.2, mr * 0.18, 0, 6.28); bgCtx.fill();
+  bgCtx.beginPath(); bgCtx.arc(mx + mr * 0.25, my + mr * 0.25, mr * 0.12, 0, 6.28); bgCtx.fill();
+  bgCtx.beginPath(); bgCtx.arc(mx - mr * 0.05, my + mr * 0.4, mr * 0.1, 0, 6.28); bgCtx.fill();
+  bgCtx.textAlign = 'center';
+  bgCtx.textBaseline = 'middle';
+  for (i = 0; i < glyphs.length; i++) {
+    var gl = glyphs[i];
+    gl.y += gl.vy * dt;
+    gl.x += gl.vx * dt;
+    gl.rot += gl.vr * dt;
+    if (gl.y < -0.15 || gl.x < -0.1 || gl.x > 1.1) { glyphs[i] = newGlyph(false); continue; }
+    bgCtx.save();
+    bgCtx.translate(gl.x * w, gl.y * h);
+    bgCtx.rotate(gl.rot);
+    bgCtx.font = '900 ' + gl.s + 'px "Segoe UI",system-ui,sans-serif';
+    bgCtx.fillStyle = bgTheme.glyph + gl.a + ')';
+    bgCtx.fillText(gl.ch, 0, 0);
+    bgCtx.restore();
+  }
+  var vg = bgCtx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+  bgCtx.fillStyle = vg;
+  bgCtx.fillRect(0, 0, w, h);
+}
+
+/* ========== ГЕНЕРАТОР СЕТКИ ========== */
+function generate(pool, target, maxDim, rng) {
+  var p = shuffleArr(pool.map(function (x) { return x; }), rng);
+  p.sort(function (a, b) { return b[0].length - a[0].length; });
+  var occ = new Map();
+  var placed = [];
+  var minR = 0, maxR = 0, minC = 0, maxC = 0;
+  function fits(r, c, len, dir) {
+    var r1 = r + (dir === 'V' ? len - 1 : 0);
+    var c1 = c + (dir === 'H' ? len - 1 : 0);
+    if (placed.length === 0) { return true; }
+    var hh = (Math.max(maxR, r1) - Math.min(minR, r) + 1);
+    var ww = (Math.max(maxC, c1) - Math.min(minC, c) + 1);
+    return hh <= maxDim && ww <= maxDim;
+  }
+  function canPlace(w, r, c, dir) {
+    var dr = (dir === 'V') ? 1 : 0;
+    var dc = (dir === 'H') ? 1 : 0;
+    var len = w.length;
+    if (!fits(r, c, len, dir)) { return false; }
+    if (occ.has(K(r - dr, c - dc))) { return false; }
+    if (occ.has(K(r + dr * len, c + dc * len))) { return false; }
+    var inter = 0;
+    for (var q = 0; q < len; q++) {
+      var rr = r + dr * q, cc = c + dc * q;
+      var ex = occ.get(K(rr, cc));
+      if (ex) {
+        if (ex.letter !== w[q] || ex.dir === dir) { return false; }
+        inter++;
+      } else {
+        if (dir === 'H') {
+          if (occ.has(K(rr - 1, cc)) || occ.has(K(rr + 1, cc))) { return false; }
+        } else {
+          if (occ.has(K(rr, cc - 1)) || occ.has(K(rr, cc + 1))) { return false; }
+        }
+      }
+    }
+    return inter > 0 ? inter : false;
+  }
+  function place(w, cl, r, c, dir) {
+    var dr = (dir === 'V') ? 1 : 0;
+    var dc = (dir === 'H') ? 1 : 0;
+    var cells = [];
+    for (var q = 0; q < w.length; q++) {
+      var rr = r + dr * q, cc = c + dc * q;
+      cells.push({ r: rr, c: cc });
+      var ex = occ.get(K(rr, cc));
+      if (!ex) {
+        ex = { letter: w[q], dir: dir, words: [] };
+        occ.set(K(rr, cc), ex);
+      }
+      ex.words.push(placed.length);
+      if (rr < minR) { minR = rr; }
+      if (rr > maxR) { maxR = rr; }
+      if (cc < minC) { minC = cc; }
+      if (cc > maxC) { maxC = cc; }
+    }
+    placed.push({ w: w, clue: cl, cells: cells, dir: dir });
+  }
+  place(p[0][0], p[0][1], 0, 0, 'H');
+  minR = 0; maxR = 0; minC = 0; maxC = p[0][0].length - 1;
+  for (var pass = 0; pass < 3; pass++) {
+    if (placed.length >= target) { break; }
+    for (var pi = 1; pi < p.length; pi++) {
+      if (placed.length >= target) { break; }
+      var item = p[pi];
+      var used = false;
+      for (var q2 = 0; q2 < placed.length; q2++) {
+        if (placed[q2].w === item[0]) { used = true; break; }
+      }
+      if (used) { continue; }
+      var best = null;
+      occ.forEach(function (ex, k) {
+        var pr = k.split(',');
+        var r = +pr[0], c = +pr[1];
+        for (var q3 = 0; q3 < item[0].length; q3++) {
+          if (item[0][q3] !== ex.letter) { continue; }
+          var dir = (ex.dir === 'H') ? 'V' : 'H';
+          var dr = (dir === 'V') ? 1 : 0;
+          var dc = (dir === 'H') ? 1 : 0;
+          var r0 = r - dr * q3, c0 = c - dc * q3;
+          var sc = canPlace(item[0], r0, c0, dir);
+          if (sc !== false) {
+            if (!best || sc > best.val) { best = { val: sc, r: r0, c: c0, dir: dir }; }
+          }
+        }
+      });
+      if (best) { place(item[0], item[1], best.r, best.c, best.dir); }
+    }
+  }
+  if (placed.length < 4) { return null; }
+  placed.forEach(function (pw) {
+    pw.cells.forEach(function (cl) { cl.r -= minR; cl.c -= minC; });
+  });
+  return placed;
+}
+
+/* ========== УРОВЕНЬ ========== */
+function buildLevel(n) {
+  var list = levelPool(n);
+  var target = list.length;
+  var maxDim = Math.min(COLS_MAX, 9 + Math.floor(n / 2));
+  var gen = null;
+  for (var tryI = 0; tryI < 8 && !gen; tryI++) {
+    gen = generate(list, target, maxDim, rngF(n * 31 + tryI * 7 + 1));
+  }
+  if (!gen) { gen = generate(list, target, maxDim, rngF(n + 5)); }
+  words = [];
+  grid = new Map();
+  cellEls = new Map();
+  doneCount = 0; mistakes = 0; hintsUsed = 0;
+  hints = 8; state = 'play';
+  var newChapter = Math.floor((n - 1) / 5) + 1;
+  if (newChapter !== chapter) {
+    chapter = newChapter;
+    bgTheme = BG_THEMES[(chapter - 1) % BG_THEMES.length];
+    toast('📖 Глава ' + chapter + ': новая палитра ночи');
+  }
+  gen.forEach(function (p, idx) {
+    words.push({
+      id: idx, num: 0, word: p.w, clue: p.clue, cells: p.cells, dir: p.dir,
+      color: PALETTE[idx % PALETTE.length], completed: false
+    });
+  });
+  words.forEach(function (w) {
+    w.cells.forEach(function (c, i) {
+      var k = K(c.r, c.c);
+      var g = grid.get(k);
+      if (!g) { g = { letter: null, words: [] }; grid.set(k, g); }
+      g.words.push({ id: w.id, idx: i });
+    });
+  });
+  var starts = [];
+  words.forEach(function (w) { starts.push({ r: w.cells[0].r, c: w.cells[0].c, w: w }); });
+  starts.sort(function (a, b) { return (a.r - b.r) || (a.c - b.c); });
+  starts.forEach(function (s, i) { s.w.num = i + 1; });
+  selId = 0; activeIdx = 0;
+  computeBounds();
+  buildGridDOM();
+  buildClues();
+  updateTop();
+  updateCells();
+  updateClues();
+  el('lvlN').textContent = n;
+  el('chapN').textContent = chapter;
+}
+function computeBounds() {
+  var mr = 0, mc = 0;
+  grid.forEach(function (g, k) {
+    var p = k.split(',');
+    if (+p[0] > mr) { mr = +p[0]; }
+    if (+p[1] > mc) { mc = +p[1]; }
+  });
+  rows = mr + 1;
+  cols = mc + 1;
+}
+function buildGridDOM() {
+  var wrap = el('gridWrap');
+  wrap.innerHTML = '';
+  var availW = wrap.parentElement.clientWidth - 16;
+  var availH = wrap.parentElement.clientHeight - 16;
+  cellSize = Math.max(24, Math.min(54, Math.floor(Math.min(availW / cols, availH / rows))));
+  wrap.style.width = (cols * cellSize) + 'px';
+  wrap.style.height = (rows * cellSize) + 'px';
+  grid.forEach(function (g, k) {
+    var p = k.split(',');
+    var r = +p[0], c = +p[1];
+    var d = document.createElement('div');
+    d.className = 'cell';
+    d.style.left = (c * cellSize) + 'px';
+    d.style.top = (r * cellSize) + 'px';
+    d.style.width = (cellSize - 3) + 'px';
+    d.style.height = (cellSize - 3) + 'px';
+    d.dataset.k = k;
+    var startW = null;
+    for (var i = 0; i < words.length; i++) {
+      if (words[i].cells[0].r === r && words[i].cells[0].c === c) { startW = words[i]; break; }
+    }
+    if (startW) {
+      var nn = document.createElement('span');
+      nn.className = 'num';
+      nn.textContent = startW.num;
+      d.appendChild(nn);
+    }
+    var lt = document.createElement('span');
+    lt.className = 'lt';
+    d.appendChild(lt);
+    d.addEventListener('pointerdown', function () { onCellClick(r, c); });
+    wrap.appendChild(d);
+    cellEls.set(k, d);
+  });
+}
+function buildClues() {
+  var box = el('clues');
+  box.innerHTML = '';
+  var sorted = words.slice().sort(function (a, b) { return a.num - b.num; });
+  sorted.forEach(function (w) {
+    var d = document.createElement('div');
+    d.className = 'clue';
+    d.dataset.id = w.id;
+    d.style.borderLeftColor = w.color;
+    d.innerHTML = '<span class="n">' + w.num + '</span><span>' + w.clue + '</span><span class="d">' + (w.dir === 'H' ? '→' : '↓') + '</span>';
+    d.addEventListener('pointerdown', function () { selectWord(w.id, true); SND.click(); });
+    box.appendChild(d);
+  });
+}
+function buildKB() {
+  var kb = el('kb');
+  kb.innerHTML = '';
+  KROWS.forEach(function (row) {
+    var r = document.createElement('div');
+    r.className = 'krow';
+    row.forEach(function (ch) {
+      var b = document.createElement('button');
+      b.className = 'key';
+      b.textContent = ch;
+      b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); typeLetter(ch, b); });
+      r.appendChild(b);
+    });
+    kb.appendChild(r);
+  });
+  var r2 = document.createElement('div');
+  r2.className = 'krow';
+  var specials = [
+    { t: '⌫', fn: function () { backspace(); } },
+    { t: 'СЛЕД➤', fn: function () { nextWord(); SND.click(); } },
+    { t: '⇵', fn: function () { toggleDir(); SND.click(); } },
+    { t: '💡', fn: function () { useHint(); } }
+  ];
+  specials.forEach(function (sp) {
+    var b = document.createElement('button');
+    b.className = 'key wide';
+    b.textContent = sp.t;
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); sp.fn(); });
+    r2.appendChild(b);
+  });
+  kb.appendChild(r2);
+  kb.style.display = showKB ? 'flex' : 'none';
+}
+
+/* ========== ЛОГИКА ========== */
+function wordById(id) { return words[id]; }
+function wIdx(id, c) {
+  var w = wordById(id);
+  for (var i = 0; i < w.cells.length; i++) {
+    if (w.cells[i].r === c.r && w.cells[i].c === c.c) { return i; }
+  }
+  return 0;
+}
+function firstEmpty(id) {
+  var w = wordById(id);
+  for (var i = 0; i < w.word.length; i++) {
+    var g = grid.get(K(w.cells[i].r, w.cells[i].c));
+    if (g.letter !== w.word[i]) { return i; }
+  }
+  return 0;
+}
+function nextIncomplete(except) {
+  var list = words.filter(function (w) { return !w.completed && w.id !== except; });
+  if (!list.length) { return null; }
+  list.sort(function (a, b) { return a.num - b.num; });
+  return list[0].id;
+}
+function selectWord(id, toFirstEmpty) {
+  selId = id;
+  activeIdx = toFirstEmpty ? firstEmpty(id) : 0;
+  updateCells();
+  updateClues();
+}
+function onCellClick(r, c) {
+  var g = grid.get(K(r, c));
+  if (!g) { return; }
+  SND.unlock();
+  var ids = g.words.map(function (x) { return x.id; });
+  var pick = selId;
+  if (ids.indexOf(selId) >= 0) {
+    var cur = wordById(selId);
+    var sameCell = (cur.cells[activeIdx].r === r && cur.cells[activeIdx].c === c);
+    if (sameCell && ids.length > 1) {
+      for (var i = 0; i < ids.length; i++) {
+        if (ids[i] !== selId) { pick = ids[i]; break; }
+      }
+    }
+  } else {
+    pick = -1;
+    for (var q = 0; q < ids.length; q++) {
+      if (!wordById(ids[q]).completed) { pick = ids[q]; break; }
+    }
+    if (pick < 0) { pick = ids[0]; }
+  }
+  selId = pick;
+  activeIdx = wIdx(selId, { r: r, c: c });
+  SND.click();
+  updateCells();
+  updateClues();
+}
+function toggleDir() {
+  var w = wordById(selId);
+  var c = w.cells[activeIdx];
+  var g = grid.get(K(c.r, c.c));
+  var other = -1;
+  for (var i = 0; i < g.words.length; i++) {
+    if (g.words[i].id !== selId) { other = g.words[i].id; break; }
+  }
+  if (other < 0) { return; }
+  selId = other;
+  activeIdx = wIdx(selId, c);
+  updateCells();
+  updateClues();
+}
+function cellLocked(c) {
+  var g = grid.get(K(c.r, c.c));
+  for (var i = 0; i < g.words.length; i++) {
+    if (wordById(g.words[i].id).completed) { return true; }
+  }
+  return false;
+}
+function typeLetter(ch, btn) {
+  if (state !== 'play' || adLock) { return; }
+  SND.unlock();
+  var w = wordById(selId);
+  if (w.completed) { nextWord(); return; }
+  var cell = w.cells[activeIdx];
+  var expect = w.word[activeIdx];
+  if (ch === expect) {
+    grid.get(K(cell.r, cell.c)).letter = ch;
+    if (btn) {
+      btn.classList.add('good');
+      setTimeout(function () { btn.classList.remove('good'); }, 180);
+    }
+    SND.good();
+    var d = cellEls.get(K(cell.r, cell.c));
+    if (d) { d.classList.add('pop'); }
+    checkCompletions();
+    advance();
+  } else {
+    mistakes++;
+    if (btn) {
+      btn.classList.add('bad');
+      setTimeout(function () { btn.classList.remove('bad'); }, 260);
+    }
+    var d2 = cellEls.get(K(cell.r, cell.c));
+    if (d2) {
+      d2.classList.add('bad');
+      setTimeout(function () { d2.classList.remove('bad'); }, 320);
+    }
+    SND.bad();
+  }
+  updateCells();
+  updateTop();
+}
+function advance() {
+  var w = wordById(selId);
+  var i = activeIdx + 1;
+  while (i < w.word.length) {
+    var g = grid.get(K(w.cells[i].r, w.cells[i].c));
+    if (g.letter !== w.word[i]) { break; }
+    i++;
+  }
+  if (i >= w.word.length) {
+    var ne = nextIncomplete(w.id);
+    if (ne !== null) {
+      selId = ne;
+      activeIdx = firstEmpty(ne);
+      return;
+    }
+    activeIdx = w.word.length - 1;
+  } else {
+    activeIdx = i;
+  }
+}
+function backspace() {
+  if (state !== 'play') { return; }
+  var w = wordById(selId);
+  var cell = w.cells[activeIdx];
+  var g = grid.get(K(cell.r, cell.c));
+  if (g.letter && !cellLocked(cell)) {
+    g.letter = null;
+    recomputeCompleted();
+    SND.key();
+  } else if (activeIdx > 0) {
+    activeIdx = activeIdx - 1;
+    var c2 = w.cells[activeIdx];
+    var g2 = grid.get(K(c2.r, c2.c));
+    if (g2.letter && !cellLocked(c2)) {
+      g2.letter = null;
+      recomputeCompleted();
+      SND.key();
+    }
+  }
+  updateCells();
+  updateTop();
+}
+function nextWord() {
+  var n = nextIncomplete(selId);
+  if (n !== null) { selectWord(n, true); return; }
+  for (var i = 0; i < words.length; i++) {
+    if (!words[i].completed) { selectWord(words[i].id, true); return; }
+  }
+}
+function recomputeCompleted() {
+  var cnt = 0;
+  words.forEach(function (w) {
+    var ok = true;
+    for (var i = 0; i < w.word.length; i++) {
+      var g = grid.get(K(w.cells[i].r, w.cells[i].c));
+      if (g.letter !== w.word[i]) { ok = false; break; }
+    }
+    w.completed = ok;
+    if (ok) { cnt++; }
+  });
+  doneCount = cnt;
+  updateClues();
+  if (doneCount === words.length && state === 'play') { win(); }
+}
+function checkCompletions() {
+  words.forEach(function (w) {
+    if (w.completed) { return; }
+    var ok = true;
+    for (var i = 0; i < w.word.length; i++) {
+      var g = grid.get(K(w.cells[i].r, w.cells[i].c));
+      if (g.letter !== w.word[i]) { ok = false; break; }
+    }
+    if (ok) {
+      w.completed = true;
+      doneCount++;
+      SND.word();
+      sparkWord(w);
+      updateClues();
+      if (doneCount === words.length) { win(); }
+    }
+  });
+}
+function useHint() {
+  SND.unlock();
+  if (state !== 'play') { return; }
+  if (hints <= 0) {
+    if (rvOK()) {
+      rewardAd(function () { hints += 5; updateTop(); toast('💡 +5 подсказок'); });
+    } else {
+      toast('Подсказки кончились');
+    }
+    return;
+  }
+  var w = wordById(selId);
+  if (w.completed) { nextWord(); return; }
+  var i = firstEmpty(selId);
+  var cell = w.cells[i];
+  grid.get(K(cell.r, cell.c)).letter = w.word[i];
+  hints--;
+  hintsUsed++;
+  activeIdx = i;
+  SND.hint();
+  var d = cellEls.get(K(cell.r, cell.c));
+  if (d) { d.classList.add('pop'); }
+  checkCompletions();
+  advance();
+  updateCells();
+  updateTop();
+}
+
+/* ========== ОТРИСОВКА ========== */
+function updateCells() {
+  var w = wordById(selId);
+  grid.forEach(function (g, k) {
+    var d = cellEls.get(k);
+    if (!d) { return; }
+    var lt = d.querySelector('.lt');
+    lt.textContent = g.letter || '';
+    var inSel = false;
+    for (var i = 0; i < w.cells.length; i++) {
+      if (K(w.cells[i].r, w.cells[i].c) === k) { inSel = true; break; }
+    }
+    var allDone = true;
+    for (var q = 0; q < g.words.length; q++) {
+      if (!wordById(g.words[q].id).completed) { allDone = false; break; }
+    }
+    d.classList.toggle('done', allDone && !!g.letter);
+    d.classList.toggle('sel', inSel);
+    var isActive = false;
+    if (inSel && w.cells[activeIdx]) {
+      isActive = (K(w.cells[activeIdx].r, w.cells[activeIdx].c) === k);
+    }
+    d.classList.toggle('active', isActive);
+    if (inSel && !allDone) { d.style.background = hexA(w.color, 0.28); }
+    else { d.style.background = ''; }
+  });
+}
+function updateClues() {
+  var list = document.querySelectorAll('.clue');
+  for (var i = 0; i < list.length; i++) {
+    var d = list[i];
+    var w = wordById(+d.dataset.id);
+    d.classList.toggle('on', w.id === selId);
+    d.classList.toggle('ok', w.completed);
+  }
+}
+function updateTop() {
+  el('chapN').textContent = chapter;
+  if (hints > 0) { el('hintChip').innerHTML = '💡 <b>' + hints + '</b>'; }
+  else { el('hintChip').innerHTML = '▶ <b>+5</b>'; }
+  el('progN').textContent = doneCount + '/' + words.length;
+}
+
+/* ========== КОНФЕТТИ ========== */
+var fx = el('fx'), fctx = fx.getContext('2d'), parts = [], fxLast = 0;
+function fxResize() {
+  var d = Math.min(2, devicePixelRatio || 1);
+  fx.width = innerWidth * d;
+  fx.height = innerHeight * d;
+  fx.style.width = innerWidth + 'px';
+  fx.style.height = innerHeight + 'px';
+  fctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function sparkWord(w) {
+  var wrap = el('gridWrap').getBoundingClientRect();
+  w.cells.forEach(function (c, i) {
+    setTimeout(function () {
+      for (var k = 0; k < 6; k++) {
+        parts.push({
+          x: wrap.left + c.c * cellSize + cellSize / 2,
+          y: wrap.top + c.r * cellSize + cellSize / 2,
+          vx: (Math.random() - 0.5) * 260,
+          vy: -Math.random() * 220 - 60,
+          life: 0.6 + Math.random() * 0.5, max: 1.1,
+          c: w.color, r: 2 + Math.random() * 3
+        });
+      }
+    }, i * 40);
+  });
+}
+function confetti() {
+  for (var i = 0; i < 140; i++) {
+    parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 200,
+      y: innerHeight * 0.3,
+      vx: (Math.random() - 0.5) * 600,
+      vy: -Math.random() * 500 - 100,
+      life: 1 + Math.random(), max: 2,
+      c: PALETTE[i % PALETTE.length], r: 2 + Math.random() * 4
+    });
+  }
+}
+function fxLoop(ts) {
+  requestAnimationFrame(fxLoop);
+  var dt = Math.min(0.05, fxLast ? (ts - fxLast) / 1000 : 0.016);
+  fxLast = ts;
+  bgDraw(ts, dt);
+  fctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (var i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i];
+    p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 600 * dt;
+    fctx.globalAlpha = Math.max(0, p.life / p.max);
+    fctx.fillStyle = p.c;
+    fctx.beginPath();
+    fctx.arc(p.x, p.y, p.r, 0, 6.28);
+    fctx.fill();
+  }
+  fctx.globalAlpha = 1;
+}
+
+/* ========== ПОБЕДА ========== */
+function win() {
+  state = 'win';
+  SND.win();
+  confetti();
+  if (level > best) { best = level; save(); }
+  var stars = 3 - (mistakes > 4 ? 1 : 0) - (hintsUsed > 3 ? 1 : 0);
+  if (stars < 1) { stars = 1; }
+  var gain = 10 + level * 2 + stars * 5;
+  coins += gain;
+  save();
+  var sOn = '', sOff = '';
+  for (var i = 0; i < stars; i++) { sOn += '★'; }
+  for (var q = stars; q < 3; q++) { sOff += '★'; }
+  el('winStars').innerHTML = sOn + '<span class="off">' + sOff + '</span>';
+  el('winCoins').textContent = '+' + gain;
+  el('winStats').textContent = 'Ошибок: ' + mistakes + ' · Подсказок: ' + hintsUsed + ' · Слов: ' + words.length;
+  setTimeout(function () { el('mWin').classList.add('on'); }, 600);
+}
+function nextLevel() {
+  SND.click();
+  el('mWin').classList.remove('on');
+  fullAd().then(function () {
+    level++;
+    save();
+    buildLevel(level);
+  });
+}
+
+/* ========== ТОСТ ========== */
+var tT = null;
+function toast(m) {
+  var t = el('toast');
+  t.textContent = m;
+  t.classList.add('on');
+  clearTimeout(tT);
+  tT = setTimeout(function () { t.classList.remove('on'); }, 2400);
+}
+
+/* ========== ВВОД ========== */
+window.addEventListener('keydown', function (e) {
+  if (document.querySelector('.modal.on')) { return; }
+  if (e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
+  if (e.key === 'Tab') { e.preventDefault(); nextWord(); SND.click(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); toggleDir(); return; }
+  var ch = (e.key || '').toUpperCase();
+  if (/^[А-ЯЁ]$/.test(ch)) { typeLetter(ch, null); }
+});
+el('hintChip').addEventListener('click', useHint);
+el('btnGear').addEventListener('click', function () { SND.click(); el('mSet').classList.add('on'); syncSet(); });
+el('btnCloseSet').addEventListener('click', function () { SND.click(); el('mSet').classList.remove('on'); });
+el('btnRestart').addEventListener('click', function () { SND.click(); el('mSet').classList.remove('on'); buildLevel(level); });
+el('btnNext').addEventListener('click', nextLevel);
+el('btnReplay').addEventListener('click', function () { SND.click(); el('mWin').classList.remove('on'); buildLevel(level); });
+el('sndOn').addEventListener('click', function () { snd = true; save(); SND.unlock(); SND.click(); syncSet(); });
+el('sndOff').addEventListener('click', function () { snd = false; save(); syncSet(); });
+el('kbOn').addEventListener('click', function () { showKB = true; save(); el('kb').style.display = 'flex'; syncSet(); });
+el('kbOff').addEventListener('click', function () { showKB = false; save(); el('kb').style.display = 'none'; syncSet(); });
+function syncSet() {
+  el('sndOn').classList.toggle('on', snd);
+  el('sndOff').classList.toggle('on', !snd);
+  el('kbOn').classList.toggle('on', showKB);
+  el('kbOff').classList.toggle('on', !showKB);
+}
+window.addEventListener('resize', function () {
+  fxResize();
+  bgResize();
+  if (words.length) {
+    computeBounds();
+    buildGridDOM();
+    updateCells();
+  }
+});
+document.addEventListener('visibilitychange', function () {
+  if (!SND.ctx) { return; }
+  if (document.hidden) { SND.ctx.suspend().catch(function () {}); }
+  else if (snd && !adLock) { SND.ctx.resume().catch(function () {}); }
+});
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+document.addEventListener('pointerdown', function () { SND.unlock(); }, { once: true });
+
+/* ========== ТЕСТЫ ========== */
+function selfTests() {
+  var R = [], p = 0, f = 0;
+  function ok(n, c) { R.push({ name: n, ok: !!c }); if (c) { p++; } else { f++; } }
+  try {
+    ok('В пуле нет дублей слов', (function () {
+      var s = {}, dup = false;
+      POOL.forEach(function (w) { if (s[w[0]]) { dup = true; } s[w[0]] = 1; });
+      return !dup;
+    })());
+    ok('Пул большой (>=600)', POOL.length >= 600);
+    var seen = {}, dup = false, total = 0;
+    for (var n = 1; n <= UNIQUE_LEVELS; n++) {
+      levelPool(n).forEach(function (w) {
+        if (seen[w[0]]) { dup = true; }
+        seen[w[0]] = 1;
+        total++;
+      });
+    }
+    ok('Уровни 1-30: слова без повторов', !dup);
+    ok('Уровни 1-30: суммарно 392 слова', total === 392);
+    ok('Слов в банке хватает', BANK.length >= 392);
+    ok('После 30 повторы возможны', (function () {
+      var a = levelPool(31).map(function (x) { return x[0]; });
+      var b = levelPool(32).map(function (x) { return x[0]; });
+      var hit = false;
+      a.forEach(function (w) { if (b.indexOf(w) >= 0) { hit = true; } });
+      return hit;
+    })());
+    var built = 0, valid = 0;
+    for (var L = 1; L <= 8; L++) {
+      var g = generate(levelPool(L), levelPool(L).length, Math.min(COLS_MAX, 9 + Math.floor(L / 2)), rngF(L * 77 + 3));
+      if (!g) { continue; }
+      built++;
+      var occ = new Map(), good = true;
+      g.forEach(function (w) {
+        w.cells.forEach(function (c, i) {
+          var k = c.r + ',' + c.c;
+          if (occ.has(k)) {
+            if (occ.get(k).letter !== w.w[i]) { good = false; }
+            occ.get(k).n++;
+          } else {
+            occ.set(k, { letter: w.w[i], n: 1, dir: w.dir });
+          }
+        });
+      });
+      g.forEach(function (w) {
+        var dr = (w.dir === 'V') ? 1 : 0;
+        var dc = (w.dir === 'H') ? 1 : 0;
+        var first = w.cells[0], lastC = w.cells[w.cells.length - 1];
+        if (occ.has((first.r - dr) + ',' + (first.c - dc))) { good = false; }
+        if (occ.has((lastC.r + dr) + ',' + (lastC.c + dc))) { good = false; }
+        w.cells.forEach(function (c) {
+          var ex = occ.get(c.r + ',' + c.c);
+          if (ex.n === 1) {
+            if (w.dir === 'H') {
+              if (occ.has((c.r - 1) + ',' + c.c) || occ.has((c.r + 1) + ',' + c.c)) { good = false; }
+            } else {
+              if (occ.has(c.r + ',' + (c.c - 1)) || occ.has(c.r + ',' + (c.c + 1))) { good = false; }
+            }
+          }
+        });
+      });
+      if (good) { valid++; }
+    }
+    ok('Генератор: 8 уровней собрались', built === 8);
+    ok('Генератор: все сетки валидны', valid === 8);
+    buildLevel(1);
+    ok('Слова и сетка связаны', words.length >= 4 && grid.size >= words.length);
+    ok('Номера назначены', words.every(function (w) { return w.num >= 1; }));
+    var w0 = words[0];
+    selectWord(w0.id, true);
+    var before = doneCount;
+    for (var i2 = 0; i2 < w0.word.length; i2++) { typeLetter(w0.word[i2], null); }
+    ok('Ввод слова завершает его', wordById(w0.id).completed && doneCount === before + 1);
+    ok('Подсказки тратятся', (function () {
+      var w = null;
+      for (var i = 0; i < words.length; i++) { if (!words[i].completed) { w = words[i]; break; } }
+      if (!w) { return true; }
+      selectWord(w.id, true);
+      var h = hints;
+      useHint();
+      return hints === h - 1;
+    })());
+    ok('Прогресс сходится', doneCount === words.filter(function (w) { return w.completed; }).length);
+  } catch (e) {
+    ok('Исключение: ' + e.message, false);
+  }
+  return { pass: p, fail: f, total: p + f, results: R };
+}
+window.CW_TEST = selfTests;
+function reportTests() {
+  var r = selfTests();
+  var h = '<h3>' + ((r.fail === 0) ? '✅ ВСЕ ТЕСТЫ ПРОЙДЕНЫ' : '❌ ЕСТЬ ОШИБКИ') + ' — ' + r.pass + '/' + r.total + '</h3>';
+  r.results.forEach(function (x) {
+    h += '<div class="' + (x.ok ? 'ok' : 'bad') + '">' + ((x.ok) ? '✔' : '✘') + ' ' + x.name + '</div>';
+  });
+  var b = el('testrep');
+  b.innerHTML = h;
+  b.style.display = 'block';
+}
+
+/* ========== СТАРТ ========== */
+var TEST = /[?&]test=1/.test(location.search);
+(function boot() {
+  try {
+    bgInit();
+    bgResize();
+    fxResize();
+    buildKB();
+    buildLevel(1);
+    syncSet();
+  } catch (e) {
+    showErr('boot: ' + ((e && e.message) || e));
+    return;
+  }
+  el('loader').style.display = 'none';
+  requestAnimationFrame(fxLoop);
+  PLATFORM = detectPlatform();
+  var loads = [];
+  if (PLATFORM === 'yandex') { loads.push(loadYandex()); }
+  else if (PLATFORM === 'pikabu') { loads.push(loadPikabu()); }
+  Promise.all(loads).then(function () { platformReady(); });
+  if (TEST) { reportTests(); }
+  setTimeout(function () { toast('Выбери определение и печатай буквы!'); }, 700);
+})();
+</script>
+</body>
+</html>
